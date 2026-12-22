@@ -103,7 +103,7 @@ function RootRedirect() {
     const inDriver = segments[0] === '(driver)';
 
     if (!token) {
-      if (!inAuth) router.replace('/(auth)/register');
+      if (!inAuth) router.replace('/(auth)/phone');
     } else {
       if (!inDriver) router.replace('/(driver)/');
     }
