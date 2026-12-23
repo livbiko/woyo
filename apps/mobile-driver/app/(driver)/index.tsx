@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Modal, SafeAreaView, StyleSheet, Switch, Text, TouchableOpacity, Vibration, View } from 'react-native';
+import { Alert, Modal, Platform, SafeAreaView, StyleSheet, Switch, Text, TouchableOpacity, Vibration, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import MapView, { Marker } from 'react-native-maps';
 import * as Location from 'expo-location';
@@ -276,16 +276,22 @@ export default function DriverDashboard() {
             <Text style={styles.disclosureTitle}>Position en arrière-plan</Text>
             <Text style={styles.disclosureBody}>
               Pour vous mettre en relation avec des passagers à proximité et suivre vos courses,
-              Tekeche Driver accède à votre position même lorsque l'application est fermée ou que
+              Woyo Chauffeur accède à votre position même lorsque l'application est fermée ou que
               vous ne l'utilisez pas activement. Cet accès n'est actif que pendant que vous êtes en ligne.
             </Text>
             <Text style={styles.disclosureSub}>
-              L'écran suivant vous demandera d'autoriser "Tout le temps" dans les paramètres de position Android.
+              {Platform.OS === 'android'
+                ? 'L\'écran suivant vous demandera d\'autoriser "Tout le temps" dans les paramètres de position Android.'
+                : 'L\'écran suivant vous demandera d\'autoriser l\'accès à votre position.'}
             </Text>
             <View style={styles.disclosureActions}>
-              <TouchableOpacity style={styles.disclosureCancelBtn} onPress={() => setShowLocationDisclosure(false)}>
-                <Text style={styles.disclosureCancelText}>Annuler</Text>
-              </TouchableOpacity>
+              {/* App Store guideline 5.1.1(iv): on iOS the message must lead
+                  straight to the system prompt, with no way to cancel first. */}
+              {Platform.OS === 'android' && (
+                <TouchableOpacity style={styles.disclosureCancelBtn} onPress={() => setShowLocationDisclosure(false)}>
+                  <Text style={styles.disclosureCancelText}>Annuler</Text>
+                </TouchableOpacity>
+              )}
               <TouchableOpacity style={styles.disclosureContinueBtn} onPress={confirmLocationDisclosure}>
                 <Text style={styles.disclosureContinueText}>Continuer</Text>
               </TouchableOpacity>
