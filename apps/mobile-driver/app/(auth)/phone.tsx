@@ -4,6 +4,8 @@ import { Alert, KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, StyleS
 import Button from '../../src/components/Button';
 import client from '../../src/api/client';
 import { safeError } from '../../src/utils/errorMessage';
+import { useAuth } from '../../src/context/AuthContext';
+import { isReviewLogin, reviewDeviceLogin } from '../../src/utils/reviewLogin';
 import { T } from '../../src/theme';
 
 const COUNTRY_CODE = '+225';
@@ -14,6 +16,7 @@ const isValidCIPhone = (local: string) => { const d = local.replace(/\D/g, ''); 
 
 export default function PhoneScreen() {
   const router = useRouter();
+  const { signIn } = useAuth();
   const [localPhone, setLocalPhone] = useState('');
   const [email, setEmail]           = useState('');
   const [loading, setLoading]       = useState(false);
@@ -24,6 +27,19 @@ export default function PhoneScreen() {
     if (!phone || !isValidCIPhone(localPhone)) return Alert.alert('Erreur', 'Veuillez entrer un numéro valide.');
     const trimmedEmail = email.trim().toLowerCase();
     if (!trimmedEmail || !trimmedEmail.includes('@')) return Alert.alert('Erreur', 'Veuillez entrer une adresse email valide.');
+    if (isReviewLogin(phone, trimmedEmail)) {
+      setLoading(true);
+      try {
+        const data = await reviewDeviceLogin();
+        await signIn(data.token, data.role || ROLE, data.user, data.refreshToken);
+        router.replace('/(driver)/');
+      } catch (err: any) {
+        Alert.alert('Erreur', safeError(err));
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     if (Date.now() - lastOtpSentAt < 30000) return Alert.alert('Patientez', 'Attendez 30 secondes avant de renvoyer un code.');
 
     setLoading(true);
