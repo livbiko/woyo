@@ -7,7 +7,7 @@ interface Section { title: string; body: string; highlight?: boolean; }
 const DRIVER_SECTIONS: Section[] = [
   {
     title: '1. Objet',
-    body: 'Les présentes Conditions Générales d\'Utilisation pour Chauffeurs (CGUC) régissent l\'accès et l\'utilisation de l\'application Tekeche Driver. En vous inscrivant comme chauffeur partenaire, vous acceptez sans réserve les présentes conditions.',
+    body: 'Les présentes Conditions Générales d\'Utilisation pour Chauffeurs (CGUC) régissent l\'accès et l\'utilisation de l\'application Woyo Chauffeur. En vous inscrivant comme chauffeur partenaire, vous acceptez sans réserve les présentes conditions.',
   },
   {
     title: '2. Statut du chauffeur',
@@ -36,7 +36,7 @@ const DRIVER_SECTIONS: Section[] = [
   },
   {
     title: '8. Rémunération et commissions',
-    body: 'Le chauffeur perçoit 87,5% du tarif de chaque course. Tekeche prélève une commission de 12,5% pour couvrir les frais de plateforme. Les versements sont effectués selon les modalités définies dans l\'application.',
+    body: 'Tekeche ne prélève aucune commission pendant les 6 mois suivant le lancement du service : le chauffeur perçoit 100 % du tarif de chaque course. La date de fin est la même pour tous les chauffeurs. Ensuite, Tekeche prélève une commission de 12 % pour couvrir les frais de plateforme et le chauffeur perçoit 88 % du tarif de chaque course. Les versements sont effectués selon les modalités définies dans l\'application.',
   },
   {
     title: '9. Suspension et résiliation',
@@ -44,7 +44,7 @@ const DRIVER_SECTIONS: Section[] = [
   },
   {
     title: '10. Acceptation',
-    body: 'En utilisant l\'application Tekeche Driver, vous reconnaissez avoir lu, compris et accepté sans réserve les présentes conditions, y compris la clause de coopération avec les autorités (article 6).\n\nDernière mise à jour : juin 2026\nContact : support@tekeche.com',
+    body: 'En utilisant l\'application Woyo Chauffeur, vous reconnaissez avoir lu, compris et accepté sans réserve les présentes conditions, y compris la clause de coopération avec les autorités (article 6).\n\nDernière mise à jour : décembre 2026\nContact : support@tekeche.com',
   },
 ];
 

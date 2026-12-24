@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
+import { isAvailable } from '../../src/config/payments';
 import { T } from '../../src/theme';
 
 const GOOGLE_MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
@@ -431,7 +432,7 @@ export default function WoyoScreen() {
             { id: 'wave'     as const, icon: 'phone-portrait-outline', label: 'Wave' },
             { id: 'mtn_momo' as const, icon: 'phone-portrait-outline', label: 'MTN MoMo' },
             { id: 'cash'     as const, icon: 'cash-outline',           label: 'Espèces' },
-          ]).map(m => (
+          ]).filter(m => isAvailable(m.id)).map(m => (
             <TouchableOpacity
               key={m.id}
               style={[s.payOption, paymentMethod === m.id && s.payOptionSelected]}

@@ -109,7 +109,7 @@ export default function ScheduledScreen() {
 
   // Booking options
   const [vehicleType, setVehicleType]      = useState('standard');
-  const [payment, setPayment]              = useState<'cash' | 'wallet'>('wallet');
+  const [payment, setPayment]              = useState<'cash' | 'wallet'>('cash');
   const [booking, setBooking]              = useState(false);
 
   // Date/time picker
@@ -141,7 +141,7 @@ export default function ScheduledScreen() {
     setDestInput(''); setDestAddress(''); setDestCoords(null);
     setSuggestions([]); setVehicleType('standard');
     setSelectedDate(null); setSelectedHour(null); setSelectedMinute(0);
-    setPayment('wallet'); setBooking(false);
+    setPayment('cash'); setBooking(false);
     setShowModal(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -163,7 +163,7 @@ export default function ScheduledScreen() {
     setSelectedHour(d.getHours());
     setSelectedMinute(d.getMinutes() >= 30 ? 30 : 0);
     setVehicleType(trip.vehicleType);
-    setPayment((trip.paymentMethod as 'cash' | 'wallet') ?? 'wallet');
+    setPayment((trip.paymentMethod as 'cash' | 'wallet') ?? 'cash');
     setShowModal(true);
   };
 
@@ -443,7 +443,7 @@ export default function ScheduledScreen() {
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Paiement</Text>
               <View style={styles.paymentRow}>
-                {(['wallet', 'cash'] as const).map(m => (
+                {(['cash', 'wallet'] as const).map(m => (
                   <TouchableOpacity key={m} style={[styles.payChip, payment === m && styles.payChipActive]} onPress={() => setPayment(m)}>
                     <Ionicons name={m === 'cash' ? 'cash-outline' : 'wallet-outline'} size={16} color={payment === m ? T.teal : T.muted} />
                     <Text style={[styles.payChipText, payment === m && { color: T.teal }]}>{m === 'cash' ? 'Espèces' : 'Portefeuille'}</Text>

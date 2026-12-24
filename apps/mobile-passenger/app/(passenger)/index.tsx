@@ -16,6 +16,7 @@ import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
 import { useAuth } from '../../src/context/AuthContext';
 import { api } from '../../convex/_generated/api';
+import { isAvailable, type PaymentMethod } from '../../src/config/payments';
 import { T } from '../../src/theme';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
@@ -150,7 +151,7 @@ export default function HomeScreen() {
   const [completedTripId, setCompletedTripId] = useState<string | null>(null);
   const [receipt, setReceipt]             = useState<TripReceipt | null>(null);
   const [routeCoords, setRouteCoords]     = useState<{ latitude: number; longitude: number }[]>([]);
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'wallet' | 'orange_money' | 'wave' | 'mtn_momo'>('wallet');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const [pendingPayment, setPendingPayment] = useState<{ tripId: string; method: string; amount: number; paymentUrl: string | null } | null>(null);
   const [walletBalance, setWalletBalance] = useState<number | null>(null);
   const [promoCode, setPromoCode]         = useState('');
@@ -1014,12 +1015,12 @@ export default function HomeScreen() {
               <View style={styles.sheetHandle} />
               <Text style={styles.paySheetTitle}>Mode de paiement</Text>
               {([
-                { id: 'wallet'       as const, icon: 'wallet-outline',          label: 'Portefeuille',  sub: walletBalance !== null ? `Solde : ${walletBalance.toLocaleString('fr-CI')} F` : undefined },
                 { id: 'cash'         as const, icon: 'cash-outline',            label: 'Espèces',       sub: 'À remettre au chauffeur' },
+                { id: 'wallet'       as const, icon: 'wallet-outline',          label: 'Portefeuille',  sub: walletBalance !== null ? `Solde : ${walletBalance.toLocaleString('fr-CI')} F` : undefined },
                 { id: 'orange_money' as const, icon: 'phone-portrait-outline',  label: 'Orange Money',  sub: 'Paiement mobile Orange CI' },
                 { id: 'wave'         as const, icon: 'phone-portrait-outline',  label: 'Wave',          sub: 'Paiement mobile Wave' },
                 { id: 'mtn_momo'     as const, icon: 'phone-portrait-outline',  label: 'MTN MoMo',      sub: 'Paiement mobile MTN CI' },
-              ]).map(m => (
+              ]).filter(m => isAvailable(m.id)).map(m => (
                 <TouchableOpacity key={m.id} style={[styles.paySheetOption, paymentMethod === m.id && styles.paySheetOptionActive]} onPress={() => { setPaymentMethod(m.id); setShowPaymentSheet(false); }}>
                   <View style={[styles.paySheetOptionIcon, paymentMethod === m.id && styles.paySheetOptionIconActive]}>
                     <Ionicons name={m.icon as any} size={22} color={paymentMethod === m.id ? T.teal : T.muted} />

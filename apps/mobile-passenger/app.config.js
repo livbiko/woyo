@@ -120,7 +120,7 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission(withRemoveBackgrou
   expo: {
     name: appName,
     slug: 'woyo',
-    version: '1.0.0',
+    version: '1.0.1',
     orientation: 'portrait',
     icon: './assets/woyo-icon.png',
     userInterfaceStyle: 'dark',
@@ -140,7 +140,7 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission(withRemoveBackgrou
     ios: {
       supportsTablet: false,
       bundleIdentifier: packageName,
-      buildNumber: '1',
+      buildNumber: '8',
       infoPlist: {
         NSLocationWhenInUseUsageDescription: `${appName} utilise votre position pour les courses.`,
         NSCameraUsageDescription: 'Utilisé pour la vérification KYC.',
