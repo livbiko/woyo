@@ -92,7 +92,7 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission({
   expo: {
     name: appName,
     slug: 'woyo-driver',
-    version: '1.0.0',
+    version: '1.0.1',
     orientation: 'portrait',
     icon: './assets/woyo-icon.png',
     userInterfaceStyle: 'dark',
@@ -113,7 +113,7 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission({
     ios: {
       supportsTablet: false,
       bundleIdentifier: packageName,
-      buildNumber: '1',
+      buildNumber: '10',
       infoPlist: {
         NSLocationWhenInUseUsageDescription: `${appName} utilise votre position pour les courses.`,
         NSLocationAlwaysAndWhenInUseUsageDescription: `${appName} utilise votre position pour le suivi de course en arrière-plan.`,

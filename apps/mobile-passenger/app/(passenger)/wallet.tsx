@@ -6,6 +6,7 @@ import Input from '../../src/components/Input';
 import Button from '../../src/components/Button';
 import client from '../../src/api/client';
 import { safeError } from '../../src/utils/errorMessage';
+import { TOP_UP_ENABLED } from '../../src/config/payments';
 import { T } from '../../src/theme';
 
 interface Tx { _id: string; type: string; amount: number; description: string; status: string; createdAt: string; }
@@ -99,7 +100,7 @@ export default function WalletScreen() {
         ListHeaderComponent={() => (
           <>
             {/* Low balance warning */}
-            {balance < LOW_BALANCE_THRESHOLD && (
+            {TOP_UP_ENABLED && balance < LOW_BALANCE_THRESHOLD && (
               <View style={styles.lowBalanceWarn}>
                 <Ionicons name="warning-outline" size={16} color="#92400E" />
                 <Text style={styles.lowBalanceText}>Solde faible · Rechargez pour continuer à utiliser Woyo</Text>
@@ -121,24 +122,31 @@ export default function WalletScreen() {
             </View>
 
             {/* Top-up section */}
-            <View style={styles.section}>
-              <Text style={styles.sectionTitle}>Recharger</Text>
-              <View style={styles.methodBadge}>
-                <Text style={styles.methodText}>Orange Money · MTN MoMo · Wave</Text>
+            {TOP_UP_ENABLED ? (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Recharger</Text>
+                <View style={styles.methodBadge}>
+                  <Text style={styles.methodText}>Orange Money · MTN MoMo · Wave</Text>
+                </View>
+                <View style={styles.quickRow}>
+                  {AMOUNTS.map((a) => {
+                    const active = amount === String(a);
+                    return (
+                      <TouchableOpacity key={a} style={[styles.quickBtn, active && styles.quickBtnActive]} onPress={() => setAmount(String(a))}>
+                        <Text style={[styles.quickBtnText, active && styles.quickBtnTextActive]}>{a.toLocaleString('fr-CI')} F</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+                <Input value={amount} onChangeText={setAmount} placeholder="Autre montant (min. 500 FCFA)" keyboardType="numeric" />
+                <Button label={loading ? 'Chargement…' : 'Recharger maintenant'} onPress={handleTopUp} disabled={!amount || loading} />
               </View>
-              <View style={styles.quickRow}>
-                {AMOUNTS.map((a) => {
-                  const active = amount === String(a);
-                  return (
-                    <TouchableOpacity key={a} style={[styles.quickBtn, active && styles.quickBtnActive]} onPress={() => setAmount(String(a))}>
-                      <Text style={[styles.quickBtnText, active && styles.quickBtnTextActive]}>{a.toLocaleString('fr-CI')} F</Text>
-                    </TouchableOpacity>
-                  );
-                })}
+            ) : (
+              <View style={styles.section}>
+                <Text style={styles.sectionTitle}>Recharge bientôt disponible</Text>
+                <Text style={styles.topUpSoon}>En attendant, payez vos courses en espèces.</Text>
               </View>
-              <Input value={amount} onChangeText={setAmount} placeholder="Autre montant (min. 500 FCFA)" keyboardType="numeric" />
-              <Button label={loading ? 'Chargement…' : 'Recharger maintenant'} onPress={handleTopUp} disabled={!amount || loading} />
-            </View>
+            )}
 
             {/* Transaction filters */}
             {transactions.length > 0 && (
@@ -201,6 +209,7 @@ const styles = StyleSheet.create({
   balanceCur:         { color: T.sub, fontSize: 14, marginTop: 2 },
 
   section:            { marginHorizontal: 20, backgroundColor: T.surface, borderRadius: T.r20, padding: 18, marginBottom: 16, borderWidth: 1, borderColor: T.border },
+  topUpSoon:          { color: T.sub, fontSize: 14, lineHeight: 20 },
   sectionTitle:       { color: T.text, fontSize: 16, fontWeight: T.bold, marginBottom: 14 },
   methodBadge:        { backgroundColor: T.card, borderRadius: T.r8, paddingVertical: 8, paddingHorizontal: 12, marginBottom: 14, alignItems: 'center' },
   methodText:         { color: T.muted, fontSize: 12 },
