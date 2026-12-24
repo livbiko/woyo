@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import client from '../../src/api/client';
+import BalanceCard, { PausedNotice } from '../../src/components/BalanceCard';
+import { hasBalancePage, useDriverAccount } from '../../src/hooks/useDriverAccount';
 import { T } from '../../src/theme';
 
 type Period = 'today' | 'week' | 'month';
@@ -29,6 +31,7 @@ function formatDate(iso: string) {
 }
 
 export default function DriverEarningsScreen() {
+  const { account, reload: reloadAccount } = useDriverAccount();
   const [period, setPeriod]           = useState<Period>('today');
   const [allData, setAllData]         = useState<EarningsResponse | null>(null);
   const [loading, setLoading]         = useState(true);
@@ -56,7 +59,7 @@ export default function DriverEarningsScreen() {
 
   useEffect(() => { loadSummary(); }, [loadSummary]);
 
-  const handleRefresh = () => { setRefreshing(true); loadSummary(true); };
+  const handleRefresh = () => { setRefreshing(true); loadSummary(true); reloadAccount(); };
 
   useEffect(() => {
     setLoadingTrips(true);
@@ -95,6 +98,13 @@ export default function DriverEarningsScreen() {
           contentContainerStyle={styles.content}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={T.teal} colors={[T.teal]} />}
         >
+
+          {account && hasBalancePage(account) && (
+            <>
+              {account.ridesPaused && <PausedNotice account={account} />}
+              <BalanceCard account={account} showButton />
+            </>
+          )}
 
           {/* Main earnings card */}
           <View style={styles.mainCard}>

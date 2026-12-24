@@ -45,6 +45,7 @@ export default function DriverLayout() {
       <Tabs.Screen name="earnings" options={{ title: 'Gains',      tabBarIcon: ({ color, size }) => <Ionicons name="bar-chart-outline" size={size} color={color} /> }} />
       <Tabs.Screen name="history"  options={{ title: 'Historique', tabBarIcon: ({ color, size }) => <Ionicons name="time-outline"       size={size} color={color} /> }} />
       <Tabs.Screen name="profile"  options={{ title: 'Profil',     tabBarIcon: ({ color, size }) => <Ionicons name="person-outline"     size={size} color={color} /> }} />
+      <Tabs.Screen name="balance"  options={{ href: null }} />
       <Tabs.Screen name="kyc"      options={{ href: null }} />
       <Tabs.Screen name="aup"      options={{ href: null }} />
     </Tabs>
