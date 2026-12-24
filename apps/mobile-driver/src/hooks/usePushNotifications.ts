@@ -71,6 +71,7 @@ export function usePushNotifications() {
     responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {
       const data = response.notification.request.content.data as any;
       if (data?.screen === 'driver_home') router.replace('/(driver)/');
+      else if (data?.screen === 'driver_earnings') router.replace('/(driver)/earnings');
     });
 
     return () => {

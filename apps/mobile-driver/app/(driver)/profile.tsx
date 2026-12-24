@@ -492,8 +492,8 @@ export default function DriverProfileScreen() {
         <View style={styles.section}>
           <View style={styles.sectionHeader}>
             <View>
-              <Text style={styles.sectionTitle}>Contacts SOS</Text>
-              <Text style={styles.sectionSub}>Alertés automatiquement en cas d'urgence</Text>
+              <Text style={[styles.sectionTitle, { textAlign: 'center' }]}>Contacts SOS</Text>
+              <Text style={[styles.sectionSub, { textAlign: 'center' }]}>Alertés automatiquement en cas d'urgence</Text>
             </View>
             {contacts.length < 3 && (
               <TouchableOpacity style={styles.addChip} onPress={() => setShowAdd(!showAdd)}>
@@ -595,7 +595,7 @@ const styles = StyleSheet.create({
   section:        { marginHorizontal: 20, marginBottom: 14, backgroundColor: T.surface, borderRadius: T.r20, padding: 18, borderWidth: 1, borderColor: T.border },
   sectionTitle:   { color: T.text, fontSize: 15, fontWeight: T.bold, marginBottom: 4 },
   sectionSub:     { color: T.muted, fontSize: 12 },
-  sectionHeader:  { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 14 },
+  sectionHeader:  { alignItems: 'center', gap: 10, marginBottom: 14 },
   addChip:        { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: T.tealDim, borderRadius: T.rFull, paddingHorizontal: 12, paddingVertical: 6, borderWidth: 1, borderColor: T.tealBorder },
   addChipText:    { color: T.teal, fontSize: 12, fontWeight: T.bold },
   maxChip:        { backgroundColor: T.surface, borderRadius: T.rFull, paddingHorizontal: 10, paddingVertical: 5, borderWidth: 1, borderColor: T.border },

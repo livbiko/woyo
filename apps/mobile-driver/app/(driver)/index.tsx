@@ -7,6 +7,8 @@ import { useRouter } from 'expo-router';
 import { useMutation } from 'convex/react';
 import client from '../../src/api/client';
 import SupportChat from '../../src/components/SupportChat';
+import { PausedNotice } from '../../src/components/BalanceCard';
+import { useDriverAccount } from '../../src/hooks/useDriverAccount';
 import { useSocket } from '../../src/hooks/useSocket';
 import { useAuth } from '../../src/context/AuthContext';
 import { startBackgroundLocation, stopBackgroundLocation } from '../../src/tasks/backgroundLocation';
@@ -34,6 +36,8 @@ export default function DriverDashboard() {
   const mapRef = useRef<MapView>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const router = useRouter();
+  const { account, reload: reloadAccount } = useDriverAccount();
+  const paused = !!account?.ridesPaused;
 
   const [online, setOnline] = useState(false);
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
@@ -80,6 +84,7 @@ export default function DriverDashboard() {
       setRequest(null);
       Alert.alert('Course annulée', 'Le passager a annulé la demande.');
     });
+    socket.on('driver_topup_success', () => { reloadAccount(); });
     socket.on('surge_update', (data: { active: boolean }) => {
       setSurgeActive(data.active ?? false);
     });
@@ -87,8 +92,9 @@ export default function DriverDashboard() {
       socket.off('new_ride_request');
       socket.off('trip_cancelled_by_passenger');
       socket.off('surge_update');
+      socket.off('driver_topup_success');
     };
-  }, [socket]);
+  }, [socket, reloadAccount]);
 
   useEffect(() => {
     if (!request) { clearTimer(); return; }
@@ -177,6 +183,7 @@ export default function DriverDashboard() {
     } catch (err: any) {
       Alert.alert('Erreur', err.message);
       setRequest(null);
+      reloadAccount();
     }
   };
 
@@ -205,6 +212,8 @@ export default function DriverDashboard() {
       {/* Bottom overlay panel */}
       <View style={styles.overlay}>
 
+        {paused && account && <PausedNotice account={account} onPress={() => router.push('/(driver)/balance')} />}
+
         {/* Disconnected banner */}
         {online && !connected && (
           <View style={[styles.surgeBanner, { backgroundColor: `${T.danger}18`, borderColor: `${T.danger}44` }]}>
@@ -227,7 +236,7 @@ export default function DriverDashboard() {
             <View style={[styles.onlineIndicator, online && styles.onlineIndicatorActive]} />
             <View>
               <Text style={styles.onlineStatus}>{online ? 'En ligne' : 'Hors ligne'}</Text>
-              <Text style={styles.onlineSub}>{online ? 'Vous recevez des courses' : 'Activez pour recevoir des courses'}</Text>
+              <Text style={styles.onlineSub}>{online ? (paused ? 'Nouvelles courses en pause' : 'Vous recevez des courses') : 'Activez pour recevoir des courses'}</Text>
             </View>
           </View>
           <Switch
