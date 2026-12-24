@@ -7,7 +7,7 @@ interface Section { title: string; body: string; highlight?: boolean; }
 const DRIVER_SECTIONS: Section[] = [
   {
     title: '1. Objet',
-    body: 'Les présentes Conditions Générales d\'Utilisation pour Chauffeurs (CGUC) régissent l\'accès et l\'utilisation de l\'application Tekeche Driver. En vous inscrivant comme chauffeur partenaire, vous acceptez sans réserve les présentes conditions.',
+    body: 'Les présentes Conditions Générales d\'Utilisation pour Chauffeurs (CGUC) régissent l\'accès et l\'utilisation de l\'application Woyo Chauffeur. En vous inscrivant comme chauffeur partenaire, vous acceptez sans réserve les présentes conditions.',
   },
   {
     title: '2. Statut du chauffeur',
@@ -44,7 +44,7 @@ const DRIVER_SECTIONS: Section[] = [
   },
   {
     title: '10. Acceptation',
-    body: 'En utilisant l\'application Tekeche Driver, vous reconnaissez avoir lu, compris et accepté sans réserve les présentes conditions, y compris la clause de coopération avec les autorités (article 6).\n\nDernière mise à jour : décembre 2026\nContact : support@tekeche.com',
+    body: 'En utilisant l\'application Woyo Chauffeur, vous reconnaissez avoir lu, compris et accepté sans réserve les présentes conditions, y compris la clause de coopération avec les autorités (article 6).\n\nDernière mise à jour : décembre 2026\nContact : support@tekeche.com',
   },
 ];
 
