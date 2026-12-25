@@ -170,6 +170,8 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission(withRemoveBackgrou
       },
     },
     plugins: [
+      // R8 code shrinking/obfuscation for release builds (Play "DEX code optimisation" warning, fix by Feb 2027).
+      ['expo-build-properties', { android: { enableMinifyInReleaseBuilds: true } }],
       'expo-router',
       'expo-updates',
       'expo-location',
