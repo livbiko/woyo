@@ -9,6 +9,7 @@ import client from '../../src/api/client';
 import { T } from '../../src/theme';
 
 const PRIVACY_URL = 'https://tekeche.com/privacy';
+const DELETE_ACCOUNT_URL = 'https://225woyo.com/delete-account';
 
 interface Contact { _id: string; name: string; phone: string; relationship?: string; }
 interface SavedAddress { _id: string; label: string; address: string; }
@@ -62,6 +63,21 @@ export default function PassengerProfileScreen() {
       loadContacts();
     } catch (err: any) { Alert.alert('Erreur', err.message); }
     finally { setAdding(false); }
+  };
+
+  // Apple 5.1.1(v): apps with account creation must let users start deletion
+  // in the app. The page confirms with a code sent to the account's email.
+  const handleDeleteAccount = () => {
+    Alert.alert(
+      'Supprimer mon compte',
+      'Votre compte et vos données seront définitivement supprimés. Vous allez confirmer votre demande sur une page sécurisée.',
+      [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Continuer', style: 'destructive', onPress: () => {
+          Linking.openURL(DELETE_ACCOUNT_URL).catch(() => Alert.alert('Erreur', 'Impossible d\'ouvrir la page de suppression.'));
+        }},
+      ]
+    );
   };
 
   const handleDelete = (id: string, contactName: string) => {
@@ -193,6 +209,9 @@ export default function PassengerProfileScreen() {
               variant="outline"
               onPress={() => Alert.alert('Fermer', 'Voulez-vous fermer l\'application ?', [{ text: 'Annuler' }, { text: 'Fermer', style: 'destructive', onPress: () => BackHandler.exitApp() }])}
             />
+            <TouchableOpacity style={styles.deleteAccount} onPress={handleDeleteAccount} accessibilityRole="button">
+              <Text style={styles.deleteAccountText}>Supprimer mon compte</Text>
+            </TouchableOpacity>
             <View style={styles.legalRow}>
               <TouchableOpacity onPress={() => Linking.openURL(PRIVACY_URL)}>
                 <Text style={styles.legalLink}>Confidentialité</Text>
@@ -249,6 +268,8 @@ const styles = StyleSheet.create({
 
   // Footer
   footer:            { marginHorizontal: 20, marginTop: 24 },
+  deleteAccount:     { alignItems: 'center', paddingVertical: 14, marginTop: 8 },
+  deleteAccountText: { color: T.danger, fontSize: 14, fontWeight: T.semi },
   legalRow:          { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16 },
   legalLink:         { color: T.muted, fontSize: 12, textDecorationLine: 'underline' },
   legalDot:          { color: T.muted, fontSize: 12 },
