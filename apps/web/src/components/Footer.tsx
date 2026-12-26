@@ -36,6 +36,7 @@ export function Footer() {
             <ul className="space-y-2 text-sm text-white/60">
               <li><Link href="/about" className="hover:text-red">{t('about')}</Link></li>
               <li><Link href="/safety" className="hover:text-red">{t('safety')}</Link></li>
+              <li><Link href="/support" className="hover:text-red">{t('support')}</Link></li>
             </ul>
           </div>
 
