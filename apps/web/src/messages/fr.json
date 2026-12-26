@@ -92,7 +92,7 @@
   },
   "legal": {
     "title": "Mentions legales",
-    "body": "La politique de confidentialite et les conditions d'utilisation de l'application Woyo sont disponibles directement dans l'application. Pour toute question, contactez-nous."
+    "body": "La politique de confidentialite et les conditions d'utilisation de l'application Woyo sont disponibles directement dans l'application. Pour toute question, contactez-nous a support@livbiko.com."
   },
   "privacy": {
     "title": "Politique de confidentialite",
@@ -113,9 +113,21 @@
     "section7Title": "Modifications de cette politique",
     "section7Body": "Nous pouvons mettre a jour cette politique de confidentialite de temps a autre. Toute modification sera publiee sur cette page avec une date de mise a jour revisee.",
     "contactTitle": "Nous contacter",
-    "contactBody": "Pour toute question concernant cette politique de confidentialite, contactez-nous."
+    "contactBody": "Pour toute question concernant cette politique de confidentialite, contactez-nous a support@livbiko.com."
+  },
+  "support": {
+    "title": "Assistance",
+    "subtitle": "Une question ou un probleme avec Woyo ? Contactez-nous.",
+    "emailTitle": "Par e-mail",
+    "emailBody": "Pour une question sur une course, un paiement ou votre compte. Indiquez le numero de telephone de votre compte Woyo.",
+    "appTitle": "Dans l'application",
+    "appBody": "Passagers : ouvrez l'assistance depuis l'ecran d'accueil de l'application pour envoyer un message a notre equipe.",
+    "deleteTitle": "Supprimer votre compte",
+    "deleteBody": "Vous pouvez demander la suppression definitive de votre compte et de vos donnees en ligne.",
+    "deleteLink": "Supprimer mon compte"
   },
   "footer": {
+    "support": "Assistance",
     "tagline": "Chauffeurs independants, des courses partout en Cote d'Ivoire.",
     "company": "Entreprise",
     "product": "Produit",

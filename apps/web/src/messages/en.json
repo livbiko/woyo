@@ -92,7 +92,7 @@
   },
   "legal": {
     "title": "Legal",
-    "body": "The Woyo app's privacy policy and terms of use are available directly within the app. For any questions, contact us."
+    "body": "The Woyo app's privacy policy and terms of use are available directly within the app. For any questions, contact us at support@livbiko.com."
   },
   "privacy": {
     "title": "Privacy Policy",
@@ -113,9 +113,21 @@
     "section7Title": "Changes to this policy",
     "section7Body": "We may update this privacy policy from time to time. Any changes will be posted on this page with a revised update date.",
     "contactTitle": "Contact us",
-    "contactBody": "If you have any questions about this privacy policy, please contact us."
+    "contactBody": "If you have any questions about this privacy policy, please contact us at support@livbiko.com."
+  },
+  "support": {
+    "title": "Support",
+    "subtitle": "A question or a problem with Woyo? Contact us.",
+    "emailTitle": "By email",
+    "emailBody": "For questions about a ride, a payment or your account. Include the phone number on your Woyo account.",
+    "appTitle": "In the app",
+    "appBody": "Riders: open support from the app's home screen to send our team a message.",
+    "deleteTitle": "Delete your account",
+    "deleteBody": "You can request permanent deletion of your account and data online.",
+    "deleteLink": "Delete my account"
   },
   "footer": {
+    "support": "Support",
     "tagline": "Independent drivers, rides across Cote d'Ivoire.",
     "company": "Company",
     "product": "Product",
