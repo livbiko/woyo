@@ -36,7 +36,7 @@ const DRIVER_SECTIONS: Section[] = [
   },
   {
     title: '8. Rémunération et commissions',
-    body: 'Le chauffeur perçoit 88% du tarif de chaque course. Tekeche prélève une commission de 12% pour couvrir les frais de plateforme. Les versements sont effectués selon les modalités définies dans l\'application.',
+    body: 'Le chauffeur perçoit 88% du tarif de chaque course. Tekeche prélève une commission de 12% pour couvrir les frais de plateforme.\n\nOffre de lancement : la commission est de 0% pour toutes les courses acceptées jusqu\'au 30 juin 2027 inclus. Le chauffeur perçoit alors 100% du tarif. La commission de 12% s\'applique aux courses acceptées à partir du 1er juillet 2027. La date de fin est la même pour tous les chauffeurs.\n\nLes versements sont effectués selon les modalités définies dans l\'application.',
   },
   {
     title: '9. Suspension et résiliation',
