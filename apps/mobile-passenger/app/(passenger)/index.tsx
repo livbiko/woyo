@@ -224,7 +224,8 @@ export default function HomeScreen() {
     if (openSearch === '1') setSearchActive(true);
   }, [openSearch]);
 
-  const phase = (activeTrip || searching) ? 'trip' : dropoffCoords && Object.keys(estimates).length > 0 ? 'booking' : 'search';
+  // The receipt and the rating are drawn on the trip page: it stays until they are closed.
+  const phase = (activeTrip || searching || receipt || completedTripId) ? 'trip' : dropoffCoords && Object.keys(estimates).length > 0 ? 'booking' : 'search';
 
   const fetchNearbyDrivers = useCallback(async (lat: number, lng: number) => {
     try {
