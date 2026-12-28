@@ -9,7 +9,6 @@ import * as Location from 'expo-location';
 import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
 import { PAYMENT_METHODS, usePaymentMethods, type PaymentMethod } from '../../src/hooks/usePaymentMethods';
-import { PaymentIcon } from '../../src/components/PaymentIcon';
 import { T } from '../../src/theme';
 
 const GOOGLE_MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
@@ -450,9 +449,9 @@ export default function ScheduledScreen() {
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Paiement</Text>
               <View style={styles.paymentRow}>
-                {PAYMENT_METHODS.map(({ id: m, label }) => (
+                {PAYMENT_METHODS.map(({ id: m, label, icon }) => (
                   <TouchableOpacity key={m} disabled={!canUse(m)} style={[styles.payChip, payment === m && styles.payChipActive, !canUse(m) && styles.payNotReady]} onPress={() => setPayment(m)}>
-                    <PaymentIcon method={m} size={16} color={payment === m ? T.teal : T.muted} />
+                    {icon && <Ionicons name={icon} size={16} color={payment === m ? T.teal : T.muted} />}
                     <View>
                       <Text style={[styles.payChipText, payment === m && { color: T.teal }]}>{label}</Text>
                       {!canUse(m) && <Text style={styles.payNotReadyText}>Bientôt disponible</Text>}

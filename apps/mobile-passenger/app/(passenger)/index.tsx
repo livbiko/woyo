@@ -16,7 +16,6 @@ import SupportChat from '../../src/components/SupportChat';
 import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
 import { usePaymentMethods, type PaymentMethod } from '../../src/hooks/usePaymentMethods';
-import { PaymentIcon } from '../../src/components/PaymentIcon';
 import { useAuth } from '../../src/context/AuthContext';
 import { api } from '../../convex/_generated/api';
 import { T } from '../../src/theme';
@@ -983,7 +982,7 @@ export default function HomeScreen() {
             <TouchableOpacity style={styles.paymentRow} onPress={() => setShowPaymentSheet(true)} activeOpacity={0.85}>
               <View style={styles.paymentRowLeft}>
                 <View style={styles.paymentIconWrap}>
-                  <PaymentIcon method={paymentMethod} size={20} color={T.teal} />
+                  <Ionicons name={paymentMethod === 'cash' ? 'cash-outline' : paymentMethod === 'wallet' ? 'wallet-outline' : 'phone-portrait-outline'} size={20} color={T.teal} />
                 </View>
                 <View>
                   <Text style={styles.paymentRowLabel}>Mode de paiement</Text>
@@ -1018,16 +1017,18 @@ export default function HomeScreen() {
               <View style={styles.sheetHandle} />
               <Text style={styles.paySheetTitle}>Mode de paiement</Text>
               {([
-                { id: 'cash'         as const, label: 'Espèces',       sub: 'À remettre au chauffeur' },
-                { id: 'wallet'       as const, label: 'Portefeuille',  sub: walletBalance !== null ? `Solde : ${walletBalance.toLocaleString('fr-CI')} F` : undefined },
-                { id: 'orange_money' as const, label: 'Orange Money',  sub: 'Paiement mobile Orange CI' },
-                { id: 'wave'         as const, label: 'Wave',          sub: 'Paiement mobile Wave' },
-                { id: 'mtn_momo'     as const, label: 'MTN MoMo',      sub: 'Paiement mobile MTN CI' },
+                { id: 'cash'         as const, icon: 'cash-outline',            label: 'Espèces',       sub: 'À remettre au chauffeur' },
+                { id: 'wallet'       as const, icon: 'wallet-outline',          label: 'Portefeuille',  sub: walletBalance !== null ? `Solde : ${walletBalance.toLocaleString('fr-CI')} F` : undefined },
+                { id: 'orange_money' as const, icon: null,                      label: 'Orange Money',  sub: 'Paiement mobile Orange CI' },
+                { id: 'wave'         as const, icon: null,                      label: 'Wave',          sub: 'Paiement mobile Wave' },
+                { id: 'mtn_momo'     as const, icon: null,                      label: 'MTN MoMo',      sub: 'Paiement mobile MTN CI' },
               ]).map(m => (
                 <TouchableOpacity key={m.id} disabled={!canUse(m.id)} style={[styles.paySheetOption, paymentMethod === m.id && styles.paySheetOptionActive, !canUse(m.id) && styles.payNotReady]} onPress={() => { setPaymentMethod(m.id); setShowPaymentSheet(false); }}>
-                  <View style={[styles.paySheetOptionIcon, paymentMethod === m.id && styles.paySheetOptionIconActive]}>
-                    <PaymentIcon method={m.id} size={22} color={paymentMethod === m.id ? T.teal : T.muted} />
-                  </View>
+                  {m.icon
+                    ? <View style={[styles.paySheetOptionIcon, paymentMethod === m.id && styles.paySheetOptionIconActive]}>
+                        <Ionicons name={m.icon as any} size={22} color={paymentMethod === m.id ? T.teal : T.muted} />
+                      </View>
+                    : <View style={{ width: 46, height: 46 }} />}
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.paySheetOptionLabel, paymentMethod === m.id && { color: T.teal }]}>{m.label}</Text>
                     {!canUse(m.id)

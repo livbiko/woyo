@@ -5,12 +5,13 @@ import client from '../api/client';
 export type PaymentMethod = 'cash' | 'wallet' | 'orange_money' | 'wave' | 'mtn_momo';
 
 // Every page lists them all; the ones that cannot be used yet are greyed out.
+// The operators are shown by name only: their logos need their permission.
 export const PAYMENT_METHODS = [
   { id: 'cash',         label: 'Espèces',      icon: 'cash-outline' },
   { id: 'wallet',       label: 'Portefeuille', icon: 'wallet-outline' },
-  { id: 'orange_money', label: 'Orange Money', icon: 'phone-portrait-outline' },
-  { id: 'wave',         label: 'Wave',         icon: 'phone-portrait-outline' },
-  { id: 'mtn_momo',     label: 'MTN MoMo',     icon: 'phone-portrait-outline' },
+  { id: 'orange_money', label: 'Orange Money', icon: null },
+  { id: 'wave',         label: 'Wave',         icon: null },
+  { id: 'mtn_momo',     label: 'MTN MoMo',     icon: null },
 ] as const;
 
 // Which payment methods the passenger can really use now. The server knows which
