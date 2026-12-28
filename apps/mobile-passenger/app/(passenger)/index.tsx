@@ -1305,7 +1305,7 @@ const styles = StyleSheet.create({
   searchInputDivider:   { height: 1, backgroundColor: T.border, marginVertical: 2 },
   searchInputRow:       { flexDirection: 'row', alignItems: 'center' },
   searchInputLabel:     { color: T.sub, fontSize: 14 },
-  searchTextInput:      { flex: 1, color: T.text, fontSize: 15, height: 34 },
+  searchTextInput:      { flex: 1, color: T.text, fontSize: 15, height: 34, paddingVertical: 0 },
 
   suggestionsList:    { flex: 1, paddingHorizontal: 16 },
   suggestionRow:      { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
