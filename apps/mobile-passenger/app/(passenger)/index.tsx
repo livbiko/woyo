@@ -1,9 +1,10 @@
 ﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import {
-  ActivityIndicator, Alert, Animated, Dimensions, Keyboard, Linking, Modal, SafeAreaView, ScrollView,
+  ActivityIndicator, Alert, Animated, Dimensions, Keyboard, Linking, Modal, ScrollView,
   Share, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import * as Location from 'expo-location';

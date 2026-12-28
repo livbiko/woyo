@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, FlatList, Keyboard, Modal, SafeAreaView,
+  ActivityIndicator, Alert, FlatList, Keyboard, Modal,
   ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import client from '../../src/api/client';
