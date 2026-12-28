@@ -14,6 +14,7 @@ import TripChat from '../../src/components/TripChat';
 import SupportChat from '../../src/components/SupportChat';
 import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
+import { usePaymentMethods, type PaymentMethod } from '../../src/hooks/usePaymentMethods';
 import { useAuth } from '../../src/context/AuthContext';
 import { api } from '../../convex/_generated/api';
 import { T } from '../../src/theme';
@@ -150,9 +151,10 @@ export default function HomeScreen() {
   const [completedTripId, setCompletedTripId] = useState<string | null>(null);
   const [receipt, setReceipt]             = useState<TripReceipt | null>(null);
   const [routeCoords, setRouteCoords]     = useState<{ latitude: number; longitude: number }[]>([]);
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'wallet' | 'orange_money' | 'wave' | 'mtn_momo'>('wallet');
+  const { canUse, balance: walletBalance } = usePaymentMethods();
+  const [chosenMethod, setPaymentMethod]  = useState<PaymentMethod>('cash');
+  const paymentMethod = canUse(chosenMethod) ? chosenMethod : 'cash';
   const [pendingPayment, setPendingPayment] = useState<{ tripId: string; method: string; amount: number; paymentUrl: string | null } | null>(null);
-  const [walletBalance, setWalletBalance] = useState<number | null>(null);
   const [promoCode, setPromoCode]         = useState('');
   const [promoResult, setPromoResult]     = useState<{ discount: number; finalFare: number; code: string } | null>(null);
   const [promoLoading, setPromoLoading]   = useState(false);
@@ -260,7 +262,6 @@ export default function HomeScreen() {
       fetchNearbyDrivers(coords.latitude, coords.longitude);
     })();
     loadActiveTrip();
-    client.get('/wallet/balance').then(({ data }) => setWalletBalance(data.balance)).catch(() => {});
     client.get('/address').then(({ data }) => setSavedAddresses(data.addresses ?? [])).catch(() => {});
   }, []);
 
@@ -1014,12 +1015,12 @@ export default function HomeScreen() {
               <View style={styles.sheetHandle} />
               <Text style={styles.paySheetTitle}>Mode de paiement</Text>
               {([
-                { id: 'wallet'       as const, icon: 'wallet-outline',          label: 'Portefeuille',  sub: walletBalance !== null ? `Solde : ${walletBalance.toLocaleString('fr-CI')} F` : undefined },
                 { id: 'cash'         as const, icon: 'cash-outline',            label: 'Espèces',       sub: 'À remettre au chauffeur' },
+                { id: 'wallet'       as const, icon: 'wallet-outline',          label: 'Portefeuille',  sub: walletBalance !== null ? `Solde : ${walletBalance.toLocaleString('fr-CI')} F` : undefined },
                 { id: 'orange_money' as const, icon: 'phone-portrait-outline',  label: 'Orange Money',  sub: 'Paiement mobile Orange CI' },
                 { id: 'wave'         as const, icon: 'phone-portrait-outline',  label: 'Wave',          sub: 'Paiement mobile Wave' },
                 { id: 'mtn_momo'     as const, icon: 'phone-portrait-outline',  label: 'MTN MoMo',      sub: 'Paiement mobile MTN CI' },
-              ]).map(m => (
+              ]).filter(m => canUse(m.id)).map(m => (
                 <TouchableOpacity key={m.id} style={[styles.paySheetOption, paymentMethod === m.id && styles.paySheetOptionActive]} onPress={() => { setPaymentMethod(m.id); setShowPaymentSheet(false); }}>
                   <View style={[styles.paySheetOptionIcon, paymentMethod === m.id && styles.paySheetOptionIconActive]}>
                     <Ionicons name={m.icon as any} size={22} color={paymentMethod === m.id ? T.teal : T.muted} />

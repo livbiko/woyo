@@ -7,6 +7,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
+import { usePaymentMethods, type PaymentMethod } from '../../src/hooks/usePaymentMethods';
 import { T } from '../../src/theme';
 
 const GOOGLE_MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
@@ -109,7 +110,9 @@ export default function ScheduledScreen() {
 
   // Booking options
   const [vehicleType, setVehicleType]      = useState('standard');
-  const [payment, setPayment]              = useState<'cash' | 'wallet'>('wallet');
+  const { canUse } = usePaymentMethods();
+  const [chosenPayment, setPayment]        = useState<PaymentMethod>('cash');
+  const payment = canUse(chosenPayment) ? chosenPayment : 'cash';
   const [booking, setBooking]              = useState(false);
 
   // Date/time picker
@@ -141,7 +144,7 @@ export default function ScheduledScreen() {
     setDestInput(''); setDestAddress(''); setDestCoords(null);
     setSuggestions([]); setVehicleType('standard');
     setSelectedDate(null); setSelectedHour(null); setSelectedMinute(0);
-    setPayment('wallet'); setBooking(false);
+    setPayment('cash'); setBooking(false);
     setShowModal(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -163,7 +166,7 @@ export default function ScheduledScreen() {
     setSelectedHour(d.getHours());
     setSelectedMinute(d.getMinutes() >= 30 ? 30 : 0);
     setVehicleType(trip.vehicleType);
-    setPayment((trip.paymentMethod as 'cash' | 'wallet') ?? 'wallet');
+    setPayment((trip.paymentMethod as PaymentMethod) ?? 'cash');
     setShowModal(true);
   };
 
@@ -443,7 +446,7 @@ export default function ScheduledScreen() {
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Paiement</Text>
               <View style={styles.paymentRow}>
-                {(['wallet', 'cash'] as const).map(m => (
+                {(['cash', 'wallet'] as const).filter(canUse).map(m => (
                   <TouchableOpacity key={m} style={[styles.payChip, payment === m && styles.payChipActive]} onPress={() => setPayment(m)}>
                     <Ionicons name={m === 'cash' ? 'cash-outline' : 'wallet-outline'} size={16} color={payment === m ? T.teal : T.muted} />
                     <Text style={[styles.payChipText, payment === m && { color: T.teal }]}>{m === 'cash' ? 'Espèces' : 'Portefeuille'}</Text>

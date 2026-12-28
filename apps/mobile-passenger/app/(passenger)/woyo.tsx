@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
+import { usePaymentMethods, type PaymentMethod } from '../../src/hooks/usePaymentMethods';
 import { T } from '../../src/theme';
 
 const GOOGLE_MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
@@ -78,7 +79,9 @@ export default function WoyoScreen() {
   const [selectedCity, setSelectedCity] = useState('');
   const [locationMatchStatus, setLocationMatchStatus] = useState<'loading' | 'matched' | 'unmatched'>('loading');
 
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'wave' | 'mtn_momo'>('cash');
+  const { canUse } = usePaymentMethods();
+  const [chosenMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const paymentMethod = canUse(chosenMethod) ? chosenMethod : 'cash';
   const [booking, setBooking] = useState(false);
 
   // Post-booking state
@@ -431,7 +434,7 @@ export default function WoyoScreen() {
             { id: 'wave'     as const, icon: 'phone-portrait-outline', label: 'Wave' },
             { id: 'mtn_momo' as const, icon: 'phone-portrait-outline', label: 'MTN MoMo' },
             { id: 'cash'     as const, icon: 'cash-outline',           label: 'Espèces' },
-          ]).map(m => (
+          ]).filter(m => canUse(m.id)).map(m => (
             <TouchableOpacity
               key={m.id}
               style={[s.payOption, paymentMethod === m.id && s.payOptionSelected]}
