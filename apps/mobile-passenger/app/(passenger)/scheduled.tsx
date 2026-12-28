@@ -446,10 +446,13 @@ export default function ScheduledScreen() {
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Paiement</Text>
               <View style={styles.paymentRow}>
-                {(['cash', 'wallet'] as const).filter(canUse).map(m => (
-                  <TouchableOpacity key={m} style={[styles.payChip, payment === m && styles.payChipActive]} onPress={() => setPayment(m)}>
+                {(['cash', 'wallet'] as const).map(m => (
+                  <TouchableOpacity key={m} disabled={!canUse(m)} accessibilityState={{ disabled: !canUse(m), selected: payment === m }} style={[styles.payChip, payment === m && styles.payChipActive, !canUse(m) && styles.payChipDisabled]} onPress={() => setPayment(m)}>
                     <Ionicons name={m === 'cash' ? 'cash-outline' : 'wallet-outline'} size={16} color={payment === m ? T.teal : T.muted} />
-                    <Text style={[styles.payChipText, payment === m && { color: T.teal }]}>{m === 'cash' ? 'Espèces' : 'Portefeuille'}</Text>
+                    <View>
+                      <Text style={[styles.payChipText, payment === m && { color: T.teal }]}>{m === 'cash' ? 'Espèces' : 'Portefeuille'}</Text>
+                      {!canUse(m) && <Text style={styles.payChipSoon}>Bientôt</Text>}
+                    </View>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -543,6 +546,8 @@ const styles = StyleSheet.create({
   paymentRow:    { flexDirection: 'row', gap: 10 },
   payChip:       { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderRadius: T.r12, borderWidth: 1.5, borderColor: T.border, backgroundColor: T.surface },
   payChipActive: { borderColor: T.teal, backgroundColor: T.tealDim },
+  payChipDisabled: { opacity: 0.45 },
+  payChipSoon:   { color: T.muted, fontSize: 10 },
   payChipText:   { color: T.muted, fontSize: 13, fontWeight: T.semi },
 
   confirmBtn:    { backgroundColor: T.teal, borderRadius: T.rFull, paddingVertical: 16, alignItems: 'center', marginTop: 8 },

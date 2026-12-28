@@ -5,7 +5,8 @@ import client from '../api/client';
 export type PaymentMethod = 'cash' | 'wallet' | 'orange_money' | 'wave' | 'mtn_momo';
 
 // Which payment methods the passenger can really use now. The server knows which
-// operators are ready, so a new one appears here without an app update.
+// operators are ready, so a new one can be chosen without an app update. The
+// others stay visible but greyed out.
 export function usePaymentMethods() {
   const [mobileMoney, setMobileMoney] = useState<string[]>([]);
   const [topUp, setTopUp]             = useState<boolean | null>(null); // null: not known

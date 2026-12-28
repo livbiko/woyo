@@ -1011,7 +1011,8 @@ export default function HomeScreen() {
         {/* Payment picker sheet */}
         <Modal visible={showPaymentSheet} transparent animationType="slide" onRequestClose={() => setShowPaymentSheet(false)}>
           <TouchableOpacity style={styles.paySheetOverlay} activeOpacity={1} onPress={() => setShowPaymentSheet(false)}>
-            <View style={styles.paySheet}>
+            {/* Taps inside the sheet, such as on a greyed-out method, must not close it */}
+            <View style={styles.paySheet} onStartShouldSetResponder={() => true}>
               <View style={styles.sheetHandle} />
               <Text style={styles.paySheetTitle}>Mode de paiement</Text>
               {([
@@ -1020,14 +1021,16 @@ export default function HomeScreen() {
                 { id: 'orange_money' as const, icon: 'phone-portrait-outline',  label: 'Orange Money',  sub: 'Paiement mobile Orange CI' },
                 { id: 'wave'         as const, icon: 'phone-portrait-outline',  label: 'Wave',          sub: 'Paiement mobile Wave' },
                 { id: 'mtn_momo'     as const, icon: 'phone-portrait-outline',  label: 'MTN MoMo',      sub: 'Paiement mobile MTN CI' },
-              ]).filter(m => canUse(m.id)).map(m => (
-                <TouchableOpacity key={m.id} style={[styles.paySheetOption, paymentMethod === m.id && styles.paySheetOptionActive]} onPress={() => { setPaymentMethod(m.id); setShowPaymentSheet(false); }}>
+              ]).map(m => (
+                <TouchableOpacity key={m.id} disabled={!canUse(m.id)} accessibilityState={{ disabled: !canUse(m.id), selected: paymentMethod === m.id }} style={[styles.paySheetOption, paymentMethod === m.id && styles.paySheetOptionActive, !canUse(m.id) && styles.paySheetOptionDisabled]} onPress={() => { setPaymentMethod(m.id); setShowPaymentSheet(false); }}>
                   <View style={[styles.paySheetOptionIcon, paymentMethod === m.id && styles.paySheetOptionIconActive]}>
                     <Ionicons name={m.icon as any} size={22} color={paymentMethod === m.id ? T.teal : T.muted} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.paySheetOptionLabel, paymentMethod === m.id && { color: T.teal }]}>{m.label}</Text>
-                    {m.sub && <Text style={styles.paySheetOptionSub}>{m.sub}</Text>}
+                    {!canUse(m.id)
+                      ? <Text style={styles.paySheetOptionSub}>Bientôt disponible</Text>
+                      : m.sub && <Text style={styles.paySheetOptionSub}>{m.sub}</Text>}
                   </View>
                   {paymentMethod === m.id && <Ionicons name="checkmark-circle" size={22} color={T.teal} />}
                 </TouchableOpacity>
@@ -1384,6 +1387,7 @@ const styles = StyleSheet.create({
   paySheetTitle:        { color: T.text, fontSize: 17, fontWeight: '700', marginBottom: 16, paddingHorizontal: 4 },
   paySheetOption:       { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderRadius: 16, paddingHorizontal: 12, marginBottom: 8 },
   paySheetOptionActive: { backgroundColor: T.tealDim, borderWidth: 1, borderColor: T.tealBorder },
+  paySheetOptionDisabled: { opacity: 0.45 },
   paySheetOptionIcon:   { width: 46, height: 46, borderRadius: 23, backgroundColor: T.elevated, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: T.border },
   paySheetOptionIconActive: { backgroundColor: T.tealDim, borderColor: T.tealBorder },
   paySheetOptionLabel:  { color: T.text, fontSize: 15, fontWeight: '700' },
