@@ -15,7 +15,11 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Builds on GitHub's Mac (Xcode 27.1), not in Expo's cloud, whose monthly iOS
+    # allowance is small. The skipped variant stays on Linux. The built app is not
+    # kept as an artifact: this repository is public, so anyone could download it.
+    runs-on: ${{ (github.event.inputs.variant == 'both' || github.event.inputs.variant == matrix.variant) && 'xcode-27' || 'ubuntu-latest' }}
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -60,7 +64,7 @@ jobs:
         working-directory: ${{ matrix.working-directory }}
         run: npm ci
 
-      # eas.json holds "$WOYO_APP_TOKEN" as text and EAS cloud does not expand it.
+      # eas.json holds "$WOYO_APP_TOKEN" as text and EAS does not expand it.
       # Sign-in and signed-in requests do not need this key, so a key the API
       # refuses is only a warning.
       - name: Put the API access key in eas.json
@@ -86,19 +90,19 @@ jobs:
             .catch((e) => console.log(`API check skipped: ${e.message}`));
           JS
 
-      - name: Build ${{ matrix.variant }} iOS app (EAS cloud)
+      - name: Build ${{ matrix.variant }} iOS app (local build, bypasses EAS cloud quota)
         if: steps.skip.outputs.result != 'true'
         working-directory: ${{ matrix.working-directory }}
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          WOYO_APP_TOKEN: ${{ secrets.WOYO_APP_TOKEN }}
-          WOYO_DRIVER_APP_TOKEN: ${{ secrets.WOYO_DRIVER_APP_TOKEN }}
+          LANG: en_US.UTF-8
         run: |
           eas build \
             --platform ios \
             --profile ${{ matrix.profile }} \
+            --local \
             --non-interactive \
-            --wait
+            --output ./build.ipa
 
       - name: Write App Store Connect API key (driver)
         if: steps.skip.outputs.result != 'true' && github.event.inputs.submit == 'true' && matrix.variant == 'driver'
@@ -116,10 +120,10 @@ jobs:
           eas submit \
             --platform ios \
             --profile ${{ matrix.profile }} \
-            --latest \
+            --path ./build.ipa \
             --non-interactive
 
       - name: Clean up App Store Connect API key (driver)
-        if: always() && matrix.variant == 'driver'
+        if: always() && steps.skip.outputs.result != 'true' && matrix.variant == 'driver'
         working-directory: ${{ matrix.working-directory }}
         run: rm -f asc-api-key.p8
