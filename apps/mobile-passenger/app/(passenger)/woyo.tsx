@@ -10,6 +10,7 @@ import * as Location from 'expo-location';
 import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
 import { PAYMENT_METHODS, usePaymentMethods, type PaymentMethod } from '../../src/hooks/usePaymentMethods';
+import { PaymentIcon } from '../../src/components/PaymentIcon';
 import { T } from '../../src/theme';
 
 const GOOGLE_MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
@@ -441,7 +442,7 @@ export default function WoyoScreen() {
               onPress={() => setPaymentMethod(m.id)}
               activeOpacity={0.8}
             >
-              <Ionicons name={m.icon} size={18} color={paymentMethod === m.id ? '#fff' : T.muted} />
+              <PaymentIcon method={m.id} size={18} color={paymentMethod === m.id ? '#fff' : T.muted} />
               <View>
                 <Text style={[s.payLabel, paymentMethod === m.id && { color: '#fff' }]}>{m.label}</Text>
                 {!canUse(m.id) && <Text style={s.payNotReadyText}>Bientôt disponible</Text>}
