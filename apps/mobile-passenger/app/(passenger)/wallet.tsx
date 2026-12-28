@@ -20,9 +20,11 @@ const TX_FILTERS = [
   { key: 'refund',  label: 'Remboursements' },
 ];
 
-const txIcon  = (type: string) => ({ topup: '↓', payment: '↑', refund: '↩' }[type] ?? '·');
-const txColor = (type: string) => type === 'payment' ? T.danger : T.success;
-const txLabel = (type: string) => ({ topup: 'Recharge', payment: 'Paiement', refund: 'Remboursement' }[type] ?? type);
+// A hold is the fare set aside when a wallet ride is booked: it has left the balance.
+const isDebit = (type: string) => type === 'payment' || type === 'hold';
+const txIcon  = (type: string) => ({ topup: '↓', payment: '↑', hold: '↑', refund: '↩' }[type] ?? '·');
+const txColor = (type: string) => isDebit(type) ? T.danger : T.success;
+const txLabel = (type: string) => ({ topup: 'Recharge', payment: 'Paiement', hold: 'Montant réservé', refund: 'Remboursement' }[type] ?? type);
 
 export default function WalletScreen() {
   const { socket } = useSocket();
@@ -177,7 +179,7 @@ export default function WalletScreen() {
               </View>
             </View>
             <Text style={[styles.txAmt, { color: txColor(item.type) }]}>
-              {item.type === 'payment' ? '−' : '+'}{item.amount.toLocaleString('fr-CI')} F
+              {isDebit(item.type) ? '−' : '+'}{item.amount.toLocaleString('fr-CI')} F
             </Text>
           </View>
         )}
