@@ -1,18 +1,26 @@
 #!/usr/bin/env bash
 # Opens an installed app in a simulator several times and fails if it quits.
 # Usage: ios-launch-test.sh <simulator-udid> <bundle-id> <process-name> <output-dir>
-# Optional: LAUNCHES (default 3), WATCH_SECONDS (default 30)
+# Optional: LAUNCHES (default 3), WATCH_SECONDS (default 30), COMMAND_LIMIT (default 60)
+# Exit codes: 0 pass, 1 the app failed, 2 the simulator froze (says nothing about the app)
 set -uo pipefail
 
 UDID=$1; BUNDLE_ID=$2; PROCESS=$3; OUT=$4
 LAUNCHES=${LAUNCHES:-3}; WATCH_SECONDS=${WATCH_SECONDS:-30}
+COMMAND_LIMIT=${COMMAND_LIMIT:-60}
+# Runs a command, stopping it after COMMAND_LIMIT seconds (exit code 142).
+limited() { perl -e 'alarm shift; exec @ARGV or exit 127' "$COMMAND_LIMIT" "$@"; }
 REPORTS="$HOME/Library/Logs/DiagnosticReports"
 mkdir -p "$OUT"
 MARKER="$OUT/.started"; touch "$MARKER"
-failed=0
+failed=0; frozen=0
 
 for n in $(seq "$LAUNCHES"); do
-  if ! line=$(xcrun simctl launch "$UDID" "$BUNDLE_ID" 2>&1); then
+  echo "Launch $n: opening at $(date -u +%T)"
+  line=$(limited xcrun simctl launch "$UDID" "$BUNDLE_ID" 2>&1); code=$?
+  if [ "$code" = 142 ]; then
+    echo "Launch $n: SIMULATOR FROZE, no answer in ${COMMAND_LIMIT}s"; frozen=1; continue
+  elif [ "$code" != 0 ]; then
     echo "Launch $n: FAILED to start: $line"; failed=1; continue
   fi
   pid=${line##*: }
@@ -26,14 +34,14 @@ for n in $(seq "$LAUNCHES"); do
     if ! kill -0 "$pid" 2>/dev/null; then alive=0; break; fi
   done
 
-  xcrun simctl io "$UDID" screenshot "$OUT/launch-$n.png" >/dev/null 2>&1 \
+  limited xcrun simctl io "$UDID" screenshot "$OUT/launch-$n.png" >/dev/null 2>&1 \
     || echo "Launch $n: no screenshot"
   if [ "$alive" = 1 ]; then
     echo "Launch $n: still running after ${WATCH_SECONDS}s"
   else
     echo "Launch $n: FAILED, app quit after about ${s}s"; failed=1
   fi
-  xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1
+  limited xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1
   sleep 2
 done
 
@@ -46,5 +54,6 @@ if [ -d "$REPORTS" ]; then
 fi
 rm -f "$MARKER"
 
-[ "$failed" = 0 ] && echo "RESULT: PASS" || echo "RESULT: FAIL"
-exit "$failed"
+if [ "$failed" = 1 ]; then echo "RESULT: FAIL"; exit 1; fi
+if [ "$frozen" = 1 ]; then echo "RESULT: INCONCLUSIVE (simulator froze)"; exit 2; fi
+echo "RESULT: PASS"

@@ -108,6 +108,7 @@ jobs:
           name: woyo-simulator-app
 
       - name: Start a clean iPad Air
+        timeout-minutes: 10
         run: |
           ditto -x -k Woyo.zip .
           RUNTIME="com.apple.CoreSimulator.SimRuntime.iOS-$(echo '${{ matrix.os }}' | tr . -)"
@@ -119,6 +120,7 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
 
       - name: Open the app three times
+        timeout-minutes: 10
         run: .github/scripts/ios-launch-test.sh "$UDID" com.woyo.app Woyo results
 
       - uses: actions/upload-artifact@v4
