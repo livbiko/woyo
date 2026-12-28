@@ -1,9 +1,10 @@
 ﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import {
-  ActivityIndicator, Alert, Animated, Dimensions, Keyboard, Linking, Modal, SafeAreaView, ScrollView,
+  ActivityIndicator, Alert, Animated, Dimensions, Keyboard, Linking, Modal, ScrollView,
   Share, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import * as Location from 'expo-location';
@@ -1011,25 +1012,27 @@ export default function HomeScreen() {
         {/* Payment picker sheet */}
         <Modal visible={showPaymentSheet} transparent animationType="slide" onRequestClose={() => setShowPaymentSheet(false)}>
           <TouchableOpacity style={styles.paySheetOverlay} activeOpacity={1} onPress={() => setShowPaymentSheet(false)}>
-            {/* Taps inside the sheet, such as on a greyed-out method, must not close it */}
+            {/* Taps on the sheet itself, such as a method that is not ready, must not close it. */}
             <View style={styles.paySheet} onStartShouldSetResponder={() => true}>
               <View style={styles.sheetHandle} />
               <Text style={styles.paySheetTitle}>Mode de paiement</Text>
               {([
                 { id: 'cash'         as const, icon: 'cash-outline',            label: 'Espèces',       sub: 'À remettre au chauffeur' },
                 { id: 'wallet'       as const, icon: 'wallet-outline',          label: 'Portefeuille',  sub: walletBalance !== null ? `Solde : ${walletBalance.toLocaleString('fr-CI')} F` : undefined },
-                { id: 'orange_money' as const, icon: 'phone-portrait-outline',  label: 'Orange Money',  sub: 'Paiement mobile Orange CI' },
-                { id: 'wave'         as const, icon: 'phone-portrait-outline',  label: 'Wave',          sub: 'Paiement mobile Wave' },
-                { id: 'mtn_momo'     as const, icon: 'phone-portrait-outline',  label: 'MTN MoMo',      sub: 'Paiement mobile MTN CI' },
+                { id: 'orange_money' as const, icon: null,                      label: 'Orange Money',  sub: 'Paiement mobile Orange CI' },
+                { id: 'wave'         as const, icon: null,                      label: 'Wave',          sub: 'Paiement mobile Wave' },
+                { id: 'mtn_momo'     as const, icon: null,                      label: 'MTN MoMo',      sub: 'Paiement mobile MTN CI' },
               ]).map(m => (
-                <TouchableOpacity key={m.id} disabled={!canUse(m.id)} accessibilityState={{ disabled: !canUse(m.id), selected: paymentMethod === m.id }} style={[styles.paySheetOption, paymentMethod === m.id && styles.paySheetOptionActive, !canUse(m.id) && styles.paySheetOptionDisabled]} onPress={() => { setPaymentMethod(m.id); setShowPaymentSheet(false); }}>
-                  <View style={[styles.paySheetOptionIcon, paymentMethod === m.id && styles.paySheetOptionIconActive]}>
-                    <Ionicons name={m.icon as any} size={22} color={paymentMethod === m.id ? T.teal : T.muted} />
-                  </View>
+                <TouchableOpacity key={m.id} disabled={!canUse(m.id)} style={[styles.paySheetOption, paymentMethod === m.id && styles.paySheetOptionActive, !canUse(m.id) && styles.payNotReady]} onPress={() => { setPaymentMethod(m.id); setShowPaymentSheet(false); }}>
+                  {m.icon
+                    ? <View style={[styles.paySheetOptionIcon, paymentMethod === m.id && styles.paySheetOptionIconActive]}>
+                        <Ionicons name={m.icon as any} size={22} color={paymentMethod === m.id ? T.teal : T.muted} />
+                      </View>
+                    : <View style={{ width: 46, height: 46 }} />}
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.paySheetOptionLabel, paymentMethod === m.id && { color: T.teal }]}>{m.label}</Text>
                     {!canUse(m.id)
-                      ? <Text style={styles.paySheetOptionSub}>Bientôt disponible</Text>
+                      ? <Text style={[styles.paySheetOptionSub, { color: T.sub }]}>Bientôt disponible</Text>
                       : m.sub && <Text style={styles.paySheetOptionSub}>{m.sub}</Text>}
                   </View>
                   {paymentMethod === m.id && <Ionicons name="checkmark-circle" size={22} color={T.teal} />}
@@ -1307,7 +1310,7 @@ const styles = StyleSheet.create({
   searchInputDivider:   { height: 1, backgroundColor: T.border, marginVertical: 2 },
   searchInputRow:       { flexDirection: 'row', alignItems: 'center' },
   searchInputLabel:     { color: T.sub, fontSize: 14 },
-  searchTextInput:      { flex: 1, color: T.text, fontSize: 15, height: 34 },
+  searchTextInput:      { flex: 1, color: T.text, fontSize: 15, height: 34, paddingVertical: 0 },
 
   suggestionsList:    { flex: 1, paddingHorizontal: 16 },
   suggestionRow:      { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
@@ -1386,8 +1389,8 @@ const styles = StyleSheet.create({
   paySheet:             { backgroundColor: T.elevated, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, borderTopWidth: 1, borderColor: T.border },
   paySheetTitle:        { color: T.text, fontSize: 17, fontWeight: '700', marginBottom: 16, paddingHorizontal: 4 },
   paySheetOption:       { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderRadius: 16, paddingHorizontal: 12, marginBottom: 8 },
+  payNotReady:          { opacity: 0.65 },
   paySheetOptionActive: { backgroundColor: T.tealDim, borderWidth: 1, borderColor: T.tealBorder },
-  paySheetOptionDisabled: { opacity: 0.45 },
   paySheetOptionIcon:   { width: 46, height: 46, borderRadius: 23, backgroundColor: T.elevated, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: T.border },
   paySheetOptionIconActive: { backgroundColor: T.tealDim, borderColor: T.tealBorder },
   paySheetOptionLabel:  { color: T.text, fontSize: 15, fontWeight: '700' },

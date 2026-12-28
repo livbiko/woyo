@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  ActivityIndicator, Alert, Keyboard, SafeAreaView, ScrollView,
+  ActivityIndicator, Alert, Keyboard, ScrollView,
   StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
-import { usePaymentMethods, type PaymentMethod } from '../../src/hooks/usePaymentMethods';
+import { PAYMENT_METHODS, usePaymentMethods, type PaymentMethod } from '../../src/hooks/usePaymentMethods';
 import { T } from '../../src/theme';
 
 const GOOGLE_MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
@@ -79,7 +80,9 @@ export default function WoyoScreen() {
   const [selectedCity, setSelectedCity] = useState('');
   const [locationMatchStatus, setLocationMatchStatus] = useState<'loading' | 'matched' | 'unmatched'>('loading');
 
-  const { canUse } = usePaymentMethods();
+  const { canUse: isReady } = usePaymentMethods();
+  // The server does not check the wallet's balance for a shared ride.
+  const canUse = (m: PaymentMethod) => m !== 'wallet' && isReady(m);
   const [chosenMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
   const paymentMethod = canUse(chosenMethod) ? chosenMethod : 'cash';
   const [booking, setBooking] = useState(false);
@@ -430,23 +433,18 @@ export default function WoyoScreen() {
         {/* Payment */}
         <Text style={s.sectionLabel}>Paiement</Text>
         <View style={s.payRow}>
-          {([
-            { id: 'cash'     as const, icon: 'cash-outline',           label: 'Espèces' },
-            { id: 'wave'     as const, icon: 'phone-portrait-outline', label: 'Wave' },
-            { id: 'mtn_momo' as const, icon: 'phone-portrait-outline', label: 'MTN MoMo' },
-          ]).map(m => (
+          {PAYMENT_METHODS.map(m => (
             <TouchableOpacity
               key={m.id}
               disabled={!canUse(m.id)}
-              accessibilityState={{ disabled: !canUse(m.id), selected: paymentMethod === m.id }}
-              style={[s.payOption, paymentMethod === m.id && s.payOptionSelected, !canUse(m.id) && s.payOptionDisabled]}
+              style={[s.payOption, paymentMethod === m.id && s.payOptionSelected, !canUse(m.id) && s.payNotReady]}
               onPress={() => setPaymentMethod(m.id)}
               activeOpacity={0.8}
             >
-              <Ionicons name={m.icon as any} size={18} color={paymentMethod === m.id ? '#fff' : T.muted} />
-              <View style={{ flexShrink: 1 }}>
+              {m.icon && <Ionicons name={m.icon} size={18} color={paymentMethod === m.id ? '#fff' : T.muted} />}
+              <View>
                 <Text style={[s.payLabel, paymentMethod === m.id && { color: '#fff' }]}>{m.label}</Text>
-                {!canUse(m.id) && <Text style={s.paySoon}>Bientôt</Text>}
+                {!canUse(m.id) && <Text style={s.payNotReadyText}>Bientôt disponible</Text>}
               </View>
             </TouchableOpacity>
           ))}
@@ -524,11 +522,11 @@ const s = StyleSheet.create({
   positionLoading:   { marginTop: 4 },
   positionUnmatched: { fontSize: 12, color: T.danger, marginTop: 4 },
 
-  payRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
-  payOption: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: T.r12, borderWidth: 1, borderColor: T.border, backgroundColor: T.surface },
+  payRow: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10, marginBottom: 16 },
+  payOption: { width: '48%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: T.r12, borderWidth: 1, borderColor: T.border, backgroundColor: T.surface },
+  payNotReady: { opacity: 0.65 },
+  payNotReadyText: { fontSize: 10, color: T.sub },
   payOptionSelected: { backgroundColor: T.teal, borderColor: T.teal },
-  payOptionDisabled: { opacity: 0.45 },
-  paySoon: { fontSize: 10, color: T.muted },
   payLabel: { fontSize: 13, fontWeight: T.semi, color: T.muted },
 
   infoBox: { flexDirection: 'row', gap: 8, backgroundColor: T.blue + '10', borderRadius: T.r12, padding: 12, marginBottom: 20, borderWidth: 1, borderColor: T.blue + '30' },
