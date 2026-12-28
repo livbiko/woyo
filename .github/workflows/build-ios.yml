@@ -56,7 +56,7 @@ jobs:
           cache-dependency-path: ${{ matrix.working-directory }}/package-lock.json
 
       - name: Install EAS CLI
-        if: steps.skip.outputs.result != 'true'
+        if: steps.skip.outputs.result != 'true' && matrix.variant == 'passenger'
         run: npm install -g eas-cli
 
       - name: Install dependencies
@@ -90,8 +90,40 @@ jobs:
             .catch((e) => console.log(`API check skipped: ${e.message}`));
           JS
 
+      # The driver app is built and signed with Xcode alone, without an Expo account.
+      - name: Check the App Store Connect key (driver)
+        if: steps.skip.outputs.result != 'true' && matrix.variant == 'driver'
+        env:
+          WOYO_DRIVER_ASC_API_KEY: ${{ secrets.WOYO_DRIVER_ASC_API_KEY }}
+          BUNDLE_ID: com.woyo.driver.app
+        run: |
+          umask 077
+          printf '%s\n' "$WOYO_DRIVER_ASC_API_KEY" > "$RUNNER_TEMP/asc-api-key.p8"
+          node -e '
+            const s = require("./apps/mobile-driver/eas.json").submit["production-ios"].ios;
+            console.log(`ASC_KEY_ID=${s.ascApiKeyId}\nASC_ISSUER_ID=${s.ascApiKeyIssuerId}\nTEAM_ID=${s.appleTeamId}\nASC_KEY_PATH=${process.env.RUNNER_TEMP}/asc-api-key.p8`);
+          ' > "$RUNNER_TEMP/asc.env"
+          cat "$RUNNER_TEMP/asc.env" >> "$GITHUB_ENV"
+          set -a; . "$RUNNER_TEMP/asc.env"; set +a
+          node scripts/check-asc-key.js
+
+      - name: Build, sign and upload with Xcode (driver)
+        if: steps.skip.outputs.result != 'true' && matrix.variant == 'driver'
+        working-directory: ${{ matrix.working-directory }}
+        env:
+          PROFILE: ${{ matrix.profile }}
+          BUNDLE_ID: com.woyo.driver.app
+          BUILD_NUMBER: ${{ github.run_number }}
+          SUBMIT: ${{ github.event.inputs.submit }}
+          LANG: en_US.UTF-8
+        run: ../../scripts/build-ios.sh
+
+      - name: Clean up the App Store Connect key (driver)
+        if: always() && steps.skip.outputs.result != 'true' && matrix.variant == 'driver'
+        run: rm -f "$RUNNER_TEMP/asc-api-key.p8"
+
       - name: Build ${{ matrix.variant }} iOS app (local build, bypasses EAS cloud quota)
-        if: steps.skip.outputs.result != 'true'
+        if: steps.skip.outputs.result != 'true' && matrix.variant == 'passenger'
         working-directory: ${{ matrix.working-directory }}
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -104,15 +136,8 @@ jobs:
             --non-interactive \
             --output ./build.ipa
 
-      - name: Write App Store Connect API key (driver)
-        if: steps.skip.outputs.result != 'true' && github.event.inputs.submit == 'true' && matrix.variant == 'driver'
-        working-directory: ${{ matrix.working-directory }}
-        env:
-          WOYO_DRIVER_ASC_API_KEY: ${{ secrets.WOYO_DRIVER_ASC_API_KEY }}
-        run: echo "$WOYO_DRIVER_ASC_API_KEY" > asc-api-key.p8
-
       - name: Submit to TestFlight
-        if: steps.skip.outputs.result != 'true' && github.event.inputs.submit == 'true'
+        if: steps.skip.outputs.result != 'true' && github.event.inputs.submit == 'true' && matrix.variant == 'passenger'
         working-directory: ${{ matrix.working-directory }}
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -122,8 +147,3 @@ jobs:
             --profile ${{ matrix.profile }} \
             --path ./build.ipa \
             --non-interactive
-
-      - name: Clean up App Store Connect API key (driver)
-        if: always() && steps.skip.outputs.result != 'true' && matrix.variant == 'driver'
-        working-directory: ${{ matrix.working-directory }}
-        run: rm -f asc-api-key.p8
