@@ -120,11 +120,12 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission(withRemoveBackgrou
   expo: {
     name: appName,
     slug: 'woyo',
-    version: '1.0.0',
+    // Bumped with the Expo 58 upgrade: runtimeVersion follows this, so updates
+    // built for the Expo 54 app never reach this one (and the reverse).
+    version: '1.1.0',
     orientation: 'portrait',
     icon: './assets/woyo-icon.png',
     userInterfaceStyle: 'dark',
-    newArchEnabled: true,
     scheme: scheme,
     updates: {
       enabled: true,

@@ -685,7 +685,7 @@ export default function HomeScreen() {
 
         {/* Search overlay */}
         {searchActive && (
-          <View style={[StyleSheet.absoluteFillObject, { backgroundColor: T.bg, zIndex: 200 }]}>
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: T.bg, zIndex: 200 }]}>
             <SafeAreaView style={{ flex: 1 }}>
               {/* Header: back + route inputs */}
               <View style={styles.searchOverlayHeader}>
@@ -1055,7 +1055,7 @@ export default function HomeScreen() {
 
       {/* Floating SOS */}
       <SafeAreaView style={styles.sosSafeWrap} pointerEvents="box-none">
-        <TouchableOpacity style={styles.sosFloatBtn} onPress={handleSOS} pointerEvents="auto">
+        <TouchableOpacity style={styles.sosFloatBtn} onPress={handleSOS}>
           <Text style={styles.sosFloatText}>SOS</Text>
         </TouchableOpacity>
       </SafeAreaView>
@@ -1313,7 +1313,7 @@ const styles = StyleSheet.create({
   suggestionSub:      { color: T.muted, fontSize: 12, marginTop: 2 },
   savedAddrHeader:    { color: T.muted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8, paddingBottom: 8, paddingTop: 4 },
 
-  estimatingOverlay:  { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(10,10,10,0.75)', alignItems: 'center', justifyContent: 'center', gap: 16, zIndex: 50 },
+  estimatingOverlay:  { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,10,10,0.75)', alignItems: 'center', justifyContent: 'center', gap: 16, zIndex: 50 },
   estimatingText:     { color: T.text, fontSize: 15 },
 
   sheetHandle:        { width: 40, height: 4, backgroundColor: T.border, borderRadius: 2, alignSelf: 'center', marginVertical: 10 },

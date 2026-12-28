@@ -227,7 +227,7 @@ export default function HistoryScreen() {
           renderItem={renderItem}
           onEndReached={() => { if (page < totalPages && !loadingMore) load(page + 1, filter, false); }}
           onEndReachedThreshold={0.4}
-          ListFooterComponent={loadingMore ? <ActivityIndicator color={T.teal} style={{ margin: 16 }} /> : null}
+          ListFooterComponent={loadingMore ? <ActivityIndicator color={T.teal} style={{ margin: 16 }} /> : undefined}
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
               <View style={styles.emptyIconWrap}>
