@@ -8,6 +8,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
+import { usePaymentMethods, type PaymentMethod } from '../../src/hooks/usePaymentMethods';
 import { T } from '../../src/theme';
 
 const GOOGLE_MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
@@ -78,7 +79,9 @@ export default function WoyoScreen() {
   const [selectedCity, setSelectedCity] = useState('');
   const [locationMatchStatus, setLocationMatchStatus] = useState<'loading' | 'matched' | 'unmatched'>('loading');
 
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'wave' | 'mtn_momo'>('cash');
+  const { canUse } = usePaymentMethods();
+  const [chosenMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const paymentMethod = canUse(chosenMethod) ? chosenMethod : 'cash';
   const [booking, setBooking] = useState(false);
 
   // Post-booking state
@@ -428,18 +431,23 @@ export default function WoyoScreen() {
         <Text style={s.sectionLabel}>Paiement</Text>
         <View style={s.payRow}>
           {([
+            { id: 'cash'     as const, icon: 'cash-outline',           label: 'Espèces' },
             { id: 'wave'     as const, icon: 'phone-portrait-outline', label: 'Wave' },
             { id: 'mtn_momo' as const, icon: 'phone-portrait-outline', label: 'MTN MoMo' },
-            { id: 'cash'     as const, icon: 'cash-outline',           label: 'Espèces' },
           ]).map(m => (
             <TouchableOpacity
               key={m.id}
-              style={[s.payOption, paymentMethod === m.id && s.payOptionSelected]}
+              disabled={!canUse(m.id)}
+              accessibilityState={{ disabled: !canUse(m.id), selected: paymentMethod === m.id }}
+              style={[s.payOption, paymentMethod === m.id && s.payOptionSelected, !canUse(m.id) && s.payOptionDisabled]}
               onPress={() => setPaymentMethod(m.id)}
               activeOpacity={0.8}
             >
               <Ionicons name={m.icon as any} size={18} color={paymentMethod === m.id ? '#fff' : T.muted} />
-              <Text style={[s.payLabel, paymentMethod === m.id && { color: '#fff' }]}>{m.label}</Text>
+              <View style={{ flexShrink: 1 }}>
+                <Text style={[s.payLabel, paymentMethod === m.id && { color: '#fff' }]}>{m.label}</Text>
+                {!canUse(m.id) && <Text style={s.paySoon}>Bientôt</Text>}
+              </View>
             </TouchableOpacity>
           ))}
         </View>
@@ -519,6 +527,8 @@ const s = StyleSheet.create({
   payRow: { flexDirection: 'row', gap: 10, marginBottom: 16 },
   payOption: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, borderRadius: T.r12, borderWidth: 1, borderColor: T.border, backgroundColor: T.surface },
   payOptionSelected: { backgroundColor: T.teal, borderColor: T.teal },
+  payOptionDisabled: { opacity: 0.45 },
+  paySoon: { fontSize: 10, color: T.muted },
   payLabel: { fontSize: 13, fontWeight: T.semi, color: T.muted },
 
   infoBox: { flexDirection: 'row', gap: 8, backgroundColor: T.blue + '10', borderRadius: T.r12, padding: 12, marginBottom: 20, borderWidth: 1, borderColor: T.blue + '30' },
