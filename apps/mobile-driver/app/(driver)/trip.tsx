@@ -313,7 +313,7 @@ export default function DriverTripScreen() {
 
       {/* Floating SOS button */}
       <SafeAreaView style={styles.sosSafeWrap} pointerEvents="box-none">
-        <TouchableOpacity style={styles.sosFloatBtn} onPress={handleSOS} pointerEvents="auto">
+        <TouchableOpacity style={styles.sosFloatBtn} onPress={handleSOS}>
           <Text style={styles.sosFloatText}>SOS</Text>
         </TouchableOpacity>
       </SafeAreaView>

@@ -20,8 +20,6 @@ export function useSocket() {
       reconnectionDelay: 1000,         // start retrying after 1s
       reconnectionDelayMax: 30000,     // cap backoff at 30s
       timeout: 10000,                  // detect failed connection attempt in 10s
-      pingInterval: 10000,             // heartbeat every 10s
-      pingTimeout: 25000,              // mark disconnected if no pong in 25s
     });
 
     s.on('connect',       () => setConnected(true));
