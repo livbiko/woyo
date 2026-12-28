@@ -12,6 +12,11 @@ import { T } from '../../src/theme';
 interface Tx { _id: string; type: string; amount: number; description: string; status: string; createdAt: string; }
 
 const AMOUNTS = [1000, 2000, 5000, 10000];
+const OPERATORS = [
+  { id: 'orange_money', label: 'Orange Money' },
+  { id: 'wave',         label: 'Wave' },
+  { id: 'mtn_momo',     label: 'MTN MoMo' },
+];
 const LOW_BALANCE_THRESHOLD = 1000;
 
 const TX_FILTERS = [
@@ -27,7 +32,9 @@ const txLabel = (type: string) => ({ topup: 'Recharge', payment: 'Paiement', ref
 
 export default function WalletScreen() {
   const { socket } = useSocket();
-  const { topUp } = usePaymentMethods();
+  const { topUp, topUpMethods } = usePaymentMethods();
+  const [operator, setOperator]         = useState('');
+  const [phone, setPhone]               = useState('');
   const [balance, setBalance]           = useState(0);
   const [transactions, setTransactions] = useState<Tx[]>([]);
   const [amount, setAmount]             = useState('');
@@ -61,15 +68,25 @@ export default function WalletScreen() {
     setRefreshing(false);
   };
 
+  // The only operator is chosen from the start
+  const method = operator || (topUpMethods.length === 1 ? topUpMethods[0] : '');
+
   const handleTopUp = async () => {
+    if (!method) return Alert.alert('Recharge', 'Choisissez un moyen de paiement.');
     const n = parseInt(amount);
     if (!n || n < 500) return Alert.alert('Erreur', 'Montant minimum : 500 FCFA.');
     setLoading(true);
     try {
-      const { data } = await client.post('/payment/paystack/topup', { amount: n });
+      const { data } = await client.post('/payment/gateway/topup', {
+        amount: n, method, phone: method === 'mtn_momo' && phone.trim() ? phone.trim() : undefined,
+      });
       const balanceBefore = balance;
-      await Linking.openURL(data.paymentUrl);
-      Alert.alert('Paiement ouvert', "Complétez le paiement sur la page qui vient de s'ouvrir. Votre solde sera mis à jour automatiquement.");
+      if (data.paymentUrl) {
+        await Linking.openURL(data.paymentUrl);
+        Alert.alert('Paiement ouvert', "Complétez le paiement sur la page qui vient de s'ouvrir. Votre solde sera mis à jour automatiquement.");
+      } else {
+        Alert.alert('Confirmez le paiement', 'Validez la demande reçue sur votre téléphone. Votre solde sera mis à jour automatiquement.');
+      }
       setAmount('');
       // Poll for balance change every 5s, up to 2 minutes
       if (pollRef.current) clearInterval(pollRef.current);
@@ -98,10 +115,12 @@ export default function WalletScreen() {
         data={filtered}
         keyExtractor={(t) => t._id}
         contentContainerStyle={styles.list}
-        ListHeaderComponent={() => (
+        ListHeaderComponent={
+          // An element, not a function: a function is a new component on each
+          // render, which remounts the fields and closes the keyboard.
           <>
             {/* Low balance warning */}
-            {topUp !== false && balance < LOW_BALANCE_THRESHOLD && (
+            {topUp && balance < LOW_BALANCE_THRESHOLD && (
               <View style={styles.lowBalanceWarn}>
                 <Ionicons name="warning-outline" size={16} color="#92400E" />
                 <Text style={styles.lowBalanceText}>Solde faible · Rechargez pour continuer à utiliser Woyo</Text>
@@ -123,7 +142,7 @@ export default function WalletScreen() {
             </View>
 
             {/* Top-up section */}
-            {topUp === false ? (
+            {topUp === null ? null : !topUp ? (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Recharge bientôt disponible</Text>
               <Text style={styles.methodText}>En attendant, payez vos courses en espèces.</Text>
@@ -131,9 +150,27 @@ export default function WalletScreen() {
             ) : (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Recharger</Text>
-              <View style={styles.methodBadge}>
-                <Text style={styles.methodText}>Orange Money · MTN MoMo · Wave</Text>
+              <View style={styles.quickRow}>
+                {OPERATORS.map((o) => {
+                  const active = method === o.id;
+                  const disabled = !topUpMethods.includes(o.id);
+                  return (
+                    <TouchableOpacity
+                      key={o.id}
+                      style={[styles.quickBtn, active && styles.quickBtnActive, disabled && styles.off]}
+                      onPress={() => setOperator(o.id)}
+                      disabled={disabled}
+                      accessibilityRole="radio"
+                      accessibilityState={{ checked: active, disabled }}
+                    >
+                      <Text style={[styles.quickBtnText, active && styles.quickBtnTextActive]}>{o.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
+              {method === 'mtn_momo' && (
+                <Input value={phone} onChangeText={setPhone} placeholder="Numéro MTN (sinon, celui du compte)" keyboardType="phone-pad" />
+              )}
               <View style={styles.quickRow}>
                 {AMOUNTS.map((a) => {
                   const active = amount === String(a);
@@ -163,7 +200,7 @@ export default function WalletScreen() {
               </>
             )}
           </>
-        )}
+        }
         ListEmptyComponent={
           <View style={styles.emptyWrap}>
             <Text style={styles.emptyIcon}>📋</Text>
@@ -211,7 +248,7 @@ const styles = StyleSheet.create({
 
   section:            { marginHorizontal: 20, backgroundColor: T.surface, borderRadius: T.r20, padding: 18, marginBottom: 16, borderWidth: 1, borderColor: T.border },
   sectionTitle:       { color: T.text, fontSize: 16, fontWeight: T.bold, marginBottom: 14 },
-  methodBadge:        { backgroundColor: T.card, borderRadius: T.r8, paddingVertical: 8, paddingHorizontal: 12, marginBottom: 14, alignItems: 'center' },
+  off:                { opacity: 0.4 },
   methodText:         { color: T.muted, fontSize: 12 },
   quickRow:           { flexDirection: 'row', gap: 8, marginBottom: 14 },
   quickBtn:           { flex: 1, backgroundColor: T.card, borderRadius: T.r8, paddingVertical: 11, alignItems: 'center', borderWidth: 1.5, borderColor: T.border },
