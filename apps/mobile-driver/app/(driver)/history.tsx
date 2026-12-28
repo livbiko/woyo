@@ -155,7 +155,7 @@ export default function DriverHistoryScreen() {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={T.teal} colors={[T.teal]} />}
           onEndReached={() => { if (page < totalPages && !loadingMore) load(page + 1, filter, false); }}
           onEndReachedThreshold={0.4}
-          ListFooterComponent={loadingMore ? <ActivityIndicator color={T.teal} style={{ margin: 16 }} /> : null}
+          ListFooterComponent={loadingMore ? <ActivityIndicator color={T.teal} style={{ margin: 16 }} /> : undefined}
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
               <View style={styles.emptyIconWrap}>

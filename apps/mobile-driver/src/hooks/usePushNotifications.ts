@@ -8,7 +8,8 @@ import { useAuth } from '../context/AuthContext';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
   }),
@@ -44,8 +45,8 @@ const registerForPushNotifications = async (): Promise<string | null> => {
 export function usePushNotifications() {
   const { token: authToken } = useAuth();
   const router = useRouter();
-  const notificationListener = useRef<any>();
-  const responseListener = useRef<any>();
+  const notificationListener = useRef<Notifications.EventSubscription | null>(null);
+  const responseListener = useRef<Notifications.EventSubscription | null>(null);
 
   useEffect(() => {
     if (!authToken) return;

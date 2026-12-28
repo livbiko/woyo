@@ -40,11 +40,11 @@ export default function DriverLayout() {
         tabBarLabelStyle: { fontSize: 10, fontWeight: '600' },
       }}
     >
-      <Tabs.Screen name="index"    options={{ title: 'Statut',    tabBarIcon: ({ color, size }) => <Ionicons name="radio-button-on-outline" size={size} color={color} /> }} />
-      <Tabs.Screen name="trip"     options={{ title: 'Course',    tabBarBadge: hasActiveTrip ? '' : undefined, tabBarIcon: ({ color, size }) => <Ionicons name="navigate-outline"        size={size} color={color} /> }} />
-      <Tabs.Screen name="earnings" options={{ title: 'Gains',      tabBarIcon: ({ color, size }) => <Ionicons name="bar-chart-outline" size={size} color={color} /> }} />
-      <Tabs.Screen name="history"  options={{ title: 'Historique', tabBarIcon: ({ color, size }) => <Ionicons name="time-outline"       size={size} color={color} /> }} />
-      <Tabs.Screen name="profile"  options={{ title: 'Profil',     tabBarIcon: ({ color, size }) => <Ionicons name="person-outline"     size={size} color={color} /> }} />
+      <Tabs.Screen name="index"    options={{ title: 'Statut',    tabBarIcon: ({ color, size }) => <Ionicons name="radio-button-on-outline" size={size} color={color as string} /> }} />
+      <Tabs.Screen name="trip"     options={{ title: 'Course',    tabBarBadge: hasActiveTrip ? '' : undefined, tabBarIcon: ({ color, size }) => <Ionicons name="navigate-outline"        size={size} color={color as string} /> }} />
+      <Tabs.Screen name="earnings" options={{ title: 'Gains',      tabBarIcon: ({ color, size }) => <Ionicons name="bar-chart-outline" size={size} color={color as string} /> }} />
+      <Tabs.Screen name="history"  options={{ title: 'Historique', tabBarIcon: ({ color, size }) => <Ionicons name="time-outline"       size={size} color={color as string} /> }} />
+      <Tabs.Screen name="profile"  options={{ title: 'Profil',     tabBarIcon: ({ color, size }) => <Ionicons name="person-outline"     size={size} color={color as string} /> }} />
       <Tabs.Screen name="kyc"      options={{ href: null }} />
       <Tabs.Screen name="aup"      options={{ href: null }} />
     </Tabs>
