@@ -15,10 +15,12 @@ on:
 
 jobs:
   build:
-    # Builds on GitHub's Mac (Xcode 27.1), not in Expo's cloud, whose monthly iOS
+    # GitHub had no free xcode-27 Mac on 28 Dec 2026, so the passenger app uses macos-26
+    # (Xcode 26.6; Expo 58 needs 26.4 or newer).
+    # Builds on GitHub's Mac, not in Expo's cloud, whose monthly iOS
     # allowance is small. The skipped variant stays on Linux. The built app is not
     # kept as an artifact: this repository is public, so anyone could download it.
-    runs-on: ${{ (github.event.inputs.variant == 'both' || github.event.inputs.variant == matrix.variant) && 'xcode-27' || 'ubuntu-latest' }}
+    runs-on: ${{ (github.event.inputs.variant == 'both' || github.event.inputs.variant == matrix.variant) && (matrix.variant == 'passenger' && 'macos-26' || 'xcode-27') || 'ubuntu-latest' }}
     timeout-minutes: 75
     strategy:
       fail-fast: false
