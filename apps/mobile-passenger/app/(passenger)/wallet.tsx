@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Linking, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSocket } from '../../src/hooks/useSocket';
+import { usePaymentMethods } from '../../src/hooks/usePaymentMethods';
 import Input from '../../src/components/Input';
 import Button from '../../src/components/Button';
 import client from '../../src/api/client';
@@ -26,6 +27,7 @@ const txLabel = (type: string) => ({ topup: 'Recharge', payment: 'Paiement', ref
 
 export default function WalletScreen() {
   const { socket } = useSocket();
+  const { topUp } = usePaymentMethods();
   const [balance, setBalance]           = useState(0);
   const [transactions, setTransactions] = useState<Tx[]>([]);
   const [amount, setAmount]             = useState('');
@@ -99,7 +101,7 @@ export default function WalletScreen() {
         ListHeaderComponent={() => (
           <>
             {/* Low balance warning */}
-            {balance < LOW_BALANCE_THRESHOLD && (
+            {topUp !== false && balance < LOW_BALANCE_THRESHOLD && (
               <View style={styles.lowBalanceWarn}>
                 <Ionicons name="warning-outline" size={16} color="#92400E" />
                 <Text style={styles.lowBalanceText}>Solde faible · Rechargez pour continuer à utiliser Woyo</Text>
@@ -121,6 +123,12 @@ export default function WalletScreen() {
             </View>
 
             {/* Top-up section */}
+            {topUp === false ? (
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Recharge bientôt disponible</Text>
+              <Text style={styles.methodText}>En attendant, payez vos courses en espèces.</Text>
+            </View>
+            ) : (
             <View style={styles.section}>
               <Text style={styles.sectionTitle}>Recharger</Text>
               <View style={styles.methodBadge}>
@@ -139,6 +147,7 @@ export default function WalletScreen() {
               <Input value={amount} onChangeText={setAmount} placeholder="Autre montant (min. 500 FCFA)" keyboardType="numeric" />
               <Button label={loading ? 'Chargement…' : 'Recharger maintenant'} onPress={handleTopUp} disabled={!amount || loading} />
             </View>
+            )}
 
             {/* Transaction filters */}
             {transactions.length > 0 && (
