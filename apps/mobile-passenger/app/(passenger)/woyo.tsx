@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  ActivityIndicator, Alert, Keyboard, ScrollView,
+  ActivityIndicator, Alert, Image, Keyboard, ScrollView,
   StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { SafeAreaView } from '../../src/components/SafeArea';
@@ -10,6 +10,7 @@ import * as Location from 'expo-location';
 import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
 import { PAYMENT_METHODS, usePaymentMethods, type PaymentMethod } from '../../src/hooks/usePaymentMethods';
+import { askForNotifications } from '../../src/hooks/usePushNotifications';
 import { T } from '../../src/theme';
 
 const GOOGLE_MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
@@ -19,17 +20,22 @@ interface Quartier { _id: string; name: string; fare: number; }
 interface LocaliteCity { _id: string; name: string; fare: number; quartiers: Quartier[]; }
 interface MatchableLocalite { _id: string; name: string; fare: number; }
 
-// Cities carry their own fare AND a nested quartiers[] (Abidjan: Cocody,
-// Plateau, etc., each with a different fare). Matching only against the
-// top-level city list means an Abidjan address always resolves to the
-// generic city-level fare and never the correct quartier fare — flatten
-// both into one list so a quartier name can match directly, and put
-// quartiers first so they're preferred over their parent city on an
-// address-substring fallback match.
-const flattenLocalites = (cities: LocaliteCity[]): MatchableLocalite[] => [
-  ...cities.flatMap(c => c.quartiers.map(q => ({ _id: q._id, name: q.name, fare: q.fare }))),
-  ...cities.map(c => ({ _id: c._id, name: c.name, fare: c.fare })),
-];
+// "Le Plateau" and "Port-Bouet" (Google) are "Plateau" and "Port-Bouët" in our list.
+const plain = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-\s]+/g, ' ').replace(/^(le|la) /, '').trim();
+
+// The area that sets the price: the passenger's quartier where the city has some
+// (Cocody, Plateau…), else the city. `places` goes from the nearest name to the widest.
+const findZone = (cities: LocaliteCity[], places: string[]): MatchableLocalite | undefined => {
+  const names = places.map(plain);
+  const nearest = <Z extends MatchableLocalite>(zones: Z[]) => {
+    for (const name of names) {
+      const zone = zones.find(z => plain(z.name) === name);
+      if (zone) return zone;
+    }
+  };
+  const city = nearest(cities);
+  return nearest(city ? city.quartiers : cities.flatMap(c => c.quartiers)) ?? city;
+};
 
 const fetchPlaceSuggestions = async (input: string, location: { latitude: number; longitude: number } | null): Promise<PlaceSuggestion[]> => {
   if (input.length < 2) return [];
@@ -53,20 +59,30 @@ const getPlaceCoords = async (placeId: string) => {
   return json.result.geometry.location as { lat: number; lng: number };
 };
 
-const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
+// The address, and the names of the places around it. The address alone often says
+// only "Abidjan"; the quartier is in the other names.
+const reverseGeocode = async (lat: number, lng: number): Promise<{ address: string; places: string[] }> => {
   const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&language=fr&key=${GOOGLE_MAPS_KEY}`;
   const res = await fetch(url);
   const json = await res.json();
-  return (json.status === 'OK' && json.results.length) ? json.results[0].formatted_address : 'Ma position';
+  if (json.status !== 'OK' || !json.results.length) return { address: 'Ma position', places: [] };
+  const isPlace = (type: string) => /^(sublocality|locality|administrative_area_level_3)/.test(type);
+  return {
+    address: json.results[0].formatted_address,
+    places: json.results.flatMap((r: any) => r.address_components.filter((c: any) => c.types.some(isPlace)).map((c: any) => c.long_name)),
+  };
 };
 
-export default function WoyoScreen() {
+// The app's home page. `onTrack` opens the ride once a driver is found.
+export default function WoyoScreen({ firstName, destination, onTrack }: { firstName?: string; destination?: string; onTrack?: () => void }) {
   const router = useRouter();
+  const tripId = useRef<string | null>(null);
   const { socket } = useSocket();
   const { localiteId: preLocaliteId, fare: preFare } = useLocalSearchParams<{ localiteId?: string; fare?: string }>();
 
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [pickupAddress, setPickupAddress] = useState('Ma position');
+  const [pickupPlaces, setPickupPlaces] = useState<string[]>([]);
   const [pickupCoords, setPickupCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [pickupInput, setPickupInput] = useState('');
   const [pickupEditing, setPickupEditing] = useState(false);
@@ -95,7 +111,7 @@ export default function WoyoScreen() {
   const dropoffDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pickupDebounce  = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const matchableLocalites = flattenLocalites(localites);
+  const matchableLocalites: MatchableLocalite[] = localites.flatMap(c => [c, ...c.quartiers]);
   const selectedCityObj = matchableLocalites.find(c => c._id === selectedCity);
   const effectiveLocaliteId = selectedCity;
   const effectiveFare = selectedCityObj?.fare ?? 0;
@@ -108,61 +124,43 @@ export default function WoyoScreen() {
       const loc = await Location.getCurrentPositionAsync({});
       const coords = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
       setLocation(coords);
-      reverseGeocode(coords.latitude, coords.longitude).then(setPickupAddress).catch(() => {});
+      reverseGeocode(coords.latitude, coords.longitude).then(({ address, places }) => {
+        setPickupPlaces(places);
+        setPickupAddress(address);
+      }).catch(() => {});
     })();
     loadLocalites();
   }, []);
 
+  // "Book again" in the history brings the destination here.
+  useEffect(() => { if (destination) handleDropoffChange(destination); }, [destination]);
+
   useEffect(() => {
     if (!socket) return;
-    socket.on('woyo_trip_joined', (data: any) => {
+    const onJoined = (data: any) => {
       setBooking(false);
       setJoinedData({ fare: data.fare, driver: data.driver, distKm: data.distKm });
       setPhase('joined');
-    });
-    socket.on('driver_found', () => {
-      setBooking(false);
-      setPhase('joined');
-    });
-    socket.on('no_driver_found', () => {
+    };
+    const onNoDriver = () => {
       setBooking(false);
       setPhase('no_driver');
-    });
+    };
+    socket.on('woyo_trip_joined', onJoined);
+    socket.on('no_driver_found', onNoDriver);
     return () => {
-      socket.off('woyo_trip_joined');
-      socket.off('driver_found');
-      socket.off('no_driver_found');
+      socket.off('woyo_trip_joined', onJoined);
+      socket.off('no_driver_found', onNoDriver);
     };
   }, [socket]);
 
   useEffect(() => {
     if (localites.length === 0) return;
     if (!pickupAddress || pickupAddress === 'Ma position') { setLocationMatchStatus('loading'); return; }
-    const addr = pickupAddress.toLowerCase();
-    // Split "Rue X, Cocody, Abidjan, Côte d'Ivoire" into components and match each
-    // exactly against BOTH quartiers and cities — matching against quartiers
-    // is what actually lets "Cocody" win over "Abidjan" (the two used to be
-    // matched from separate lists, so a Cocody address always fell through
-    // to the generic Abidjan city fare instead of Cocody's own fare).
-    const matchable = flattenLocalites(localites);
-    const components = addr.split(',').map(s => s.trim());
-    for (const component of components) {
-      const match = matchable.find(c => component === c.name.toLowerCase());
-      if (match) {
-        setSelectedCity(match._id);
-        setLocationMatchStatus('matched');
-        return;
-      }
-    }
-    // Fallback: substring match on full address
-    const fallback = matchable.find(c => addr.includes(c.name.toLowerCase()));
-    if (fallback) {
-      setSelectedCity(fallback._id);
-      setLocationMatchStatus('matched');
-      return;
-    }
-    setLocationMatchStatus('unmatched');
-  }, [pickupAddress, localites]);
+    const zone = findZone(localites, [...pickupPlaces, ...pickupAddress.split(',')]);
+    setSelectedCity(zone?._id ?? '');
+    setLocationMatchStatus(zone ? 'matched' : 'unmatched');
+  }, [pickupAddress, pickupPlaces, localites]);
 
   const loadLocalites = async () => {
     try {
@@ -170,7 +168,7 @@ export default function WoyoScreen() {
       if (data.success) {
         setLocalites(data.localites);
         if (preLocaliteId) {
-          const match = flattenLocalites(data.localites as LocaliteCity[]).find(c => c._id === preLocaliteId);
+          const match = (data.localites as LocaliteCity[]).flatMap((c): MatchableLocalite[] => [c, ...c.quartiers]).find(c => c._id === preLocaliteId);
           if (match) setSelectedCity(match._id);
         }
       }
@@ -190,10 +188,21 @@ export default function WoyoScreen() {
   const handleSelectPickup = async (s: PlaceSuggestion) => {
     setPickupEditing(false);
     setPickupSuggestions([]);
-    setPickupAddress(s.mainText);
     setPickupInput('');
     Keyboard.dismiss();
-    try { setPickupCoords(await getPlaceCoords(s.placeId)); } catch {}
+    // The price depends on the area: don't show one before the area is known.
+    setPickupCoords(null);
+    setLocationMatchStatus('loading');
+    try {
+      const coords = await getPlaceCoords(s.placeId);
+      const { places } = await reverseGeocode(coords.lat, coords.lng);
+      setPickupCoords(coords);
+      setPickupPlaces(places);
+      setPickupAddress(s.description);
+    } catch {
+      Alert.alert('Erreur', 'Impossible de localiser ce lieu. Vérifiez votre connexion et réessayez.');
+      setLocationMatchStatus(selectedCity ? 'matched' : 'unmatched');
+    }
   };
 
   const handleDropoffChange = (text: string) => {
@@ -225,23 +234,35 @@ export default function WoyoScreen() {
         dropoffAddress, dropoffLat: dropoffCoords.lat, dropoffLng: dropoffCoords.lng,
         paymentMethod, localiteId: effectiveLocaliteId,
       });
+      askForNotifications();
       if (data.joined && data.trip) {
         // Immediate join — socket event may come too; set state defensively
         setJoinedData({ fare: data.fare, driver: data.trip.driver, distKm: '—' });
         setPhase('joined');
         setBooking(false);
       } else {
+        tripId.current = data.trip?._id ?? null;
         setSearchFare(data.fare ?? effectiveFare);
         setPhase('searching');
         setBooking(false);
       }
     } catch (err: any) {
       setBooking(false);
-      if (err.response?.data?.code === 'NO_WOYO_DRIVER') {
+      if (err.code === 'NO_WOYO_DRIVER') {
         setPhase('no_driver');
       } else {
         Alert.alert('Erreur', err.message ?? 'Une erreur est survenue.');
       }
+    }
+  };
+
+  const handleCancel = async () => {
+    try {
+      if (tripId.current) await client.post(`/rides/${tripId.current}/cancel`, { reason: 'Annulé par le passager' });
+      tripId.current = null;
+      handleReset();
+    } catch (err: any) {
+      Alert.alert('Erreur', err.message ?? 'Impossible d\'annuler la course.');
     }
   };
 
@@ -260,7 +281,7 @@ export default function WoyoScreen() {
           <ActivityIndicator color={T.teal} size="large" />
           <Text style={s.stateTitle}>Recherche d'un chauffeur Woyo…</Text>
           <Text style={s.stateSub}>Tarif fixe : {searchFare} FCFA / passager</Text>
-          <TouchableOpacity style={s.secondaryBtn} onPress={handleReset}>
+          <TouchableOpacity style={s.secondaryBtn} onPress={handleCancel}>
             <Text style={s.secondaryBtnText}>Annuler</Text>
           </TouchableOpacity>
         </View>
@@ -278,7 +299,7 @@ export default function WoyoScreen() {
           <TouchableOpacity style={s.primaryBtn} onPress={handleReset}>
             <Text style={s.primaryBtnText}>Réessayer</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={s.secondaryBtn} onPress={() => router.back()}>
+          <TouchableOpacity style={s.secondaryBtn} onPress={handleReset}>
             <Text style={s.secondaryBtnText}>Retour</Text>
           </TouchableOpacity>
         </View>
@@ -305,7 +326,7 @@ export default function WoyoScreen() {
           )}
           {d && <Text style={s.fareConfirmed}>{d.fare} FCFA / passager</Text>}
           <Text style={s.stateSub}>Votre chauffeur arrive. Soyez prêt à votre point de départ.</Text>
-          <TouchableOpacity style={s.primaryBtn} onPress={() => router.replace('/(passenger)/')}>
+          <TouchableOpacity style={s.primaryBtn} onPress={() => (onTrack ? onTrack() : router.replace('/(passenger)/'))}>
             <Text style={s.primaryBtnText}>Suivre ma course</Text>
           </TouchableOpacity>
         </View>
@@ -317,10 +338,11 @@ export default function WoyoScreen() {
     <SafeAreaView style={s.flex}>
       {/* Header */}
       <View style={s.header}>
-        <TouchableOpacity onPress={() => router.back()} style={s.backBtn}>
-          <Ionicons name="arrow-back" size={22} color={T.text} />
-        </TouchableOpacity>
-        <Text style={s.headerTitle}>Woyo — Course partagée</Text>
+        <Image source={require('../../assets/woyo-logo-red.png')} style={s.logo} />
+        <View style={s.flexText}>
+          <Text style={s.headerTitle}>{firstName ? `Bonjour, ${firstName} !` : 'Woyo'}</Text>
+          <Text style={s.headerSub}>Course partagée à prix fixe</Text>
+        </View>
       </View>
 
       <ScrollView style={s.flex} contentContainerStyle={s.scrollContent} keyboardShouldPersistTaps="handled">
@@ -481,7 +503,9 @@ const s = StyleSheet.create({
   scrollContent: { padding: 16, paddingBottom: 40 },
 
   header: { flexDirection: 'row', alignItems: 'center', padding: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: T.border },
-  backBtn: { marginRight: 12, padding: 2 },
+  logo: { width: 44, height: 44, borderRadius: 11, marginRight: 12 },
+  flexText: { flex: 1 },
+  headerSub: { fontSize: 13, color: T.sub, marginTop: 2 },
   headerTitle: { fontSize: 17, fontWeight: T.semi, color: T.text },
 
   fareBadge: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: T.teal + '14', borderRadius: T.r12, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: T.teal + '30' },

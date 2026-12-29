@@ -127,6 +127,8 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission({
     },
     android: {
       package: packageName,
+      // Firebase project "tekeche-woyo": Android needs it to receive notifications.
+      googleServicesFile: './google-services.json',
       adaptiveIcon: {
         foregroundImage: './assets/woyo-adaptive-icon.png',
         backgroundColor: WOYO_INDIGO,
