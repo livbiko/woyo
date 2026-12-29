@@ -119,7 +119,7 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission(withRemoveBackgrou
   expo: {
     name: appName,
     slug: 'woyo',
-    version: '1.0.0',
+    version: '1.0.1',
     orientation: 'portrait',
     icon: './assets/woyo-icon.png',
     userInterfaceStyle: 'dark',
