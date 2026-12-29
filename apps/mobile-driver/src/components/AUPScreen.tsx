@@ -2,49 +2,63 @@ import { SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } fr
 import { Ionicons } from '@expo/vector-icons';
 import { T } from '../theme';
 
-interface Section { title: string; body: string; highlight?: boolean; }
+interface Section { title: string; body: string }
 
+// Same text as the French page 225woyo.com/terms/drivers (apps/web/src/messages/fr.json, "termsDrivers"): change both together.
+const INTRO = "Ces conditions s'appliquent aux chauffeurs qui utilisent l'application Woyo Chauffeur. En vous inscrivant comme chauffeur partenaire, vous les acceptez.";
+const UPDATED = "Dernière mise à jour : décembre 2026";
 const DRIVER_SECTIONS: Section[] = [
   {
-    title: '1. Objet',
-    body: 'Les présentes Conditions Générales d\'Utilisation pour Chauffeurs (CGUC) régissent l\'accès et l\'utilisation de l\'application Tekeche Driver. En vous inscrivant comme chauffeur partenaire, vous acceptez sans réserve les présentes conditions.',
+    title: "1. Qui nous sommes",
+    body: "Woyo est exploité par LIVBIKO LIMITED, société immatriculée en Angleterre et au pays de Galles sous le numéro 15146574 (6 Chichester Wharf, Erith, DA8 1SF, Royaume-Uni). « Woyo » et « nous » désignent cette société.",
   },
   {
-    title: '2. Statut du chauffeur',
-    body: 'Le chauffeur Tekeche est un prestataire indépendant. Il n\'est pas salarié de Tekeche. Il est seul responsable de son véhicule, de son assurance, de son permis de conduire et du respect du code de la route.',
+    title: "2. Votre statut",
+    body: "Vous êtes un prestataire indépendant, pas un salarié de Woyo. Vous choisissez quand vous êtes en ligne et quelles courses vous acceptez. Vous êtes responsable de votre véhicule, de votre assurance, de vos autorisations, de vos impôts et du respect du code de la route.",
   },
   {
-    title: '3. Conditions d\'accès',
-    body: 'Pour accéder à la plateforme, le chauffeur doit :\n• Être titulaire d\'un permis de conduire valide\n• Posséder un véhicule en bon état de fonctionnement\n• Fournir des documents KYC authentiques (pièce d\'identité, permis, carte grise)\n• Obtenir l\'approbation de Tekeche avant d\'accepter des courses\n• Maintenir une note moyenne satisfaisante (≥ 3,5/5)',
+    title: "3. Conditions d'accès",
+    body: "• Avoir un permis de conduire valide et un véhicule en bon état, assuré et en règle.\n• Fournir des documents authentiques : pièce d'identité, permis de conduire, carte grise.\n• Attendre l'accord de notre équipe avant d'accepter des courses.\n• Garder vos documents et vos informations à jour.",
   },
   {
-    title: '4. Obligations du chauffeur',
-    body: 'Le chauffeur s\'engage à :\n• Traiter chaque passager avec respect et professionnalisme\n• Assurer la sécurité des passagers pendant toute la durée de la course\n• Respecter l\'itinéraire demandé ou convenu\n• Maintenir son véhicule propre et en bon état\n• Ne pas conduire sous l\'influence de l\'alcool ou de substances\n• Signaler tout incident via l\'application\n• Protéger la confidentialité des informations des passagers',
+    title: "4. Vos engagements",
+    body: "• Traiter chaque passager avec respect, sans discrimination.\n• Conduire prudemment, jamais sous l'effet de l'alcool ou d'une drogue.\n• Suivre l'itinéraire prévu ou convenu, y compris avec plusieurs passagers.\n• Garder le véhicule propre et sûr.\n• Protéger les informations des passagers et ne les utiliser que pour la course.\n• Signaler tout incident.",
   },
   {
-    title: '5. Comportements interdits',
-    body: 'Sont strictement interdits et peuvent entraîner une suspension immédiate :\n• Tout acte de violence, harcèlement ou menace envers les passagers\n• Le détournement de trajet ou la retenue du passager contre sa volonté\n• La demande de paiements non autorisés en dehors de l\'application\n• L\'utilisation du véhicule à des fins criminelles\n• Le partage des données personnelles des passagers\n• Toute forme de discrimination envers les passagers',
+    title: "5. Ce qui est interdit",
+    body: "• La violence, le harcèlement et les menaces.\n• Retenir un passager contre sa volonté ou détourner le trajet.\n• Demander plus que le prix affiché dans l'application.\n• Prêter votre compte à une autre personne.\n• Utiliser le véhicule ou l'application pour une activité illégale.",
   },
   {
-    title: '6. Coopération avec les autorités',
-    body: 'TEKECHE SE RÉSERVE EXPRESSÉMENT LE DROIT DE COOPÉRER PLEINEMENT AVEC LES AUTORITÉS JUDICIAIRES ET POLICIÈRES DANS TOUT CAS IMPLIQUANT UN CHAUFFEUR PARTENAIRE.\n\nEn cas de signalement, plainte déposée par un passager, ou enquête concernant des faits délictueux ou criminels commis par un chauffeur, Tekeche s\'engage à :\n\n• Transmettre immédiatement aux autorités compétentes l\'ensemble des informations disponibles : identité du chauffeur (nom, photo, pièce d\'identité), historique de courses, positions GPS, enregistrements de chat, plaque d\'immatriculation et tout autre élément pertinent\n• Suspendre le compte du chauffeur dès réception d\'un signalement crédible ou d\'une réquisition judiciaire, sans délai ni préavis\n• Bloquer le versement des gains en attente si une enquête est en cours\n• Collaborer activement et sans restriction avec la Police Nationale, la Gendarmerie, le Parquet et toute autorité judiciaire ou administrative compétente\n• Conserver les preuves numériques conformément aux réquisitions légales\n\nTout chauffeur impliqué dans un acte criminel contre un passager sera définitivement exclu de la plateforme. L\'utilisation de Tekeche ne confère aucune immunité ou protection en cas d\'activité illicite.',
-    highlight: true,
+    title: "6. Revenus et commission",
+    body: "La commission de Woyo est de 12 % du prix de chaque course ; vous recevez 88 %.\nOffre de lancement : la commission est de 0 % pour toutes les courses acceptées jusqu'au 30 juin 2027 inclus ; vous recevez alors 100 % du prix. La commission de 12 % s'applique aux courses acceptées à partir du 1er juillet 2027. Cette date est la même pour tous les chauffeurs.",
   },
   {
-    title: '7. Protection des passagers',
-    body: 'Tekeche place la sécurité des passagers au cœur de ses priorités :\n• Chaque course est enregistrée avec données GPS complètes\n• Les passagers ont accès à un bouton SOS en cours de course\n• Les passagers peuvent partager leur course en temps réel avec leurs proches\n• Tout signalement de passager est examiné dans les 24 heures\n\nTout chauffeur faisant l\'objet de signalements répétés sera suspendu pending enquête.',
+    title: "7. Votre position",
+    body: "Lorsque vous êtes en ligne, l'application utilise votre position, même en arrière-plan ou écran éteint, pour vous proposer des courses proches et montrer votre arrivée au passager. Le suivi en arrière-plan s'arrête lorsque vous passez hors ligne.",
   },
   {
-    title: '8. Rémunération et commissions',
-    body: 'Le chauffeur perçoit 88% du tarif de chaque course. Tekeche prélève une commission de 12% pour couvrir les frais de plateforme.\n\nOffre de lancement : la commission est de 0% pour toutes les courses acceptées jusqu\'au 30 juin 2027 inclus. Le chauffeur perçoit alors 100% du tarif. La commission de 12% s\'applique aux courses acceptées à partir du 1er juillet 2027. La date de fin est la même pour tous les chauffeurs.\n\nLes versements sont effectués selon les modalités définies dans l\'application.',
+    title: "8. Suspension du compte",
+    body: "Nous pouvons suspendre ou fermer un compte en cas de non-respect de ces conditions, de documents faux ou expirés, de mauvaises notes répétées, de danger pour une autre personne ou de demande d'une autorité. En cas de danger ou d'acte criminel, la suspension peut être immédiate. Sauf interdiction légale, nous vous en donnons la raison, et vous pouvez contester cette décision en nous écrivant.",
   },
   {
-    title: '9. Suspension et résiliation',
-    body: 'Tekeche peut suspendre ou résilier l\'accès d\'un chauffeur en cas de :\n• Violation des présentes CGUC\n• Note inférieure à 3,0/5 sur 30 dernières courses\n• Signalement de comportement dangereux ou criminel\n• Documents KYC invalides ou expirés\n• Réquisition des autorités judiciaires',
+    title: "9. Données personnelles et autorités",
+    body: "Notre politique de confidentialité (225woyo.com/privacy) explique quelles données nous utilisons et pourquoi. Nous coopérons avec la police, la gendarmerie et la justice, et pouvons leur transmettre des informations lorsque la loi l'exige ou l'autorise : identité, courses, positions et messages.",
   },
   {
-    title: '10. Acceptation',
-    body: 'En utilisant l\'application Tekeche Driver, vous reconnaissez avoir lu, compris et accepté sans réserve les présentes conditions, y compris la clause de coopération avec les autorités (article 6).\n\nDernière mise à jour : décembre 2026\nContact : support@tekeche.com',
+    title: "10. Responsabilité",
+    body: "Nous sommes responsables du bon fonctionnement de la mise en relation, avec un soin raisonnable. Nous ne garantissons pas un nombre de courses ni un revenu. Rien dans ces conditions ne limite une responsabilité que la loi interdit de limiter.",
+  },
+  {
+    title: "11. Modification des conditions",
+    body: "Nous pouvons modifier ces conditions. La nouvelle version est publiée sur cette page avec sa date. Nous vous prévenons dans l'application avant tout changement important, notamment de la commission.",
+  },
+  {
+    title: "12. Droit applicable et litiges",
+    body: "Écrivez-nous d'abord : nous chercherons une solution à l'amiable. Ces conditions sont soumises au droit ivoirien, et les tribunaux compétents de Côte d'Ivoire peuvent être saisis.",
+  },
+  {
+    title: "Nous contacter",
+    body: "Pour toute question ou réclamation, écrivez-nous à support@livbiko.com.",
   },
 ];
 
@@ -54,7 +68,7 @@ interface Props {
   showAcceptButton?: boolean;
 }
 
-const CONFIG = { sections: DRIVER_SECTIONS, title: 'Conditions Chauffeur', emoji: '🛡', sub: 'Chauffeurs Partenaires' };
+const CONFIG = { sections: DRIVER_SECTIONS, title: "Conditions pour les chauffeurs", emoji: '🛡', sub: 'Chauffeurs partenaires' };
 
 export default function AUPScreen({ onAccept, onBack, showAcceptButton = false }: Props) {
   const cfg      = CONFIG;
@@ -76,20 +90,23 @@ export default function AUPScreen({ onAccept, onBack, showAcceptButton = false }
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={s.scroll}>
         <View style={s.heroBox}>
           <Text style={s.heroEmoji}>{cfg.emoji}</Text>
-          <Text style={s.heroTitle}>Politique d'utilisation acceptable</Text>
-          <Text style={s.heroSub}>Tekeche — {cfg.sub}</Text>
+          <Text style={s.heroTitle}>{title}</Text>
+          <Text style={s.heroSub}>Woyo — {cfg.sub}</Text>
+          <Text style={s.heroSub}>{UPDATED}</Text>
         </View>
 
+        <Text style={s.intro}>{INTRO}</Text>
+
         {sections.map(sec => (
-          <View key={sec.title} style={[s.section, sec.highlight && s.sectionHighlight]}>
-            <Text style={[s.sectionTitle, sec.highlight && s.sectionTitleHighlight]}>{sec.title}</Text>
-            <Text style={[s.sectionBody, sec.highlight && s.sectionBodyHighlight]}>{sec.body}</Text>
+          <View key={sec.title} style={s.section}>
+            <Text style={s.sectionTitle}>{sec.title}</Text>
+            <Text style={s.sectionBody}>{sec.body}</Text>
           </View>
         ))}
 
         <View style={s.footer}>
-          <Text style={s.footerText}>Tekeche — Abidjan, Côte d\'Ivoire</Text>
-          <Text style={s.footerText}>support@tekeche.com · tekeche.com</Text>
+          <Text style={s.footerText}>Woyo — LIVBIKO LIMITED</Text>
+          <Text style={s.footerText}>support@livbiko.com · 225woyo.com</Text>
         </View>
 
         {showAcceptButton && onAccept && (
@@ -116,12 +133,11 @@ const s = StyleSheet.create({
   heroTitle: { color: T.text, fontSize: 18, fontWeight: T.xbold, textAlign: 'center', marginBottom: 4 },
   heroSub:   { color: T.sub, fontSize: 13, textAlign: 'center' },
 
+  intro: { color: T.sub, fontSize: 13, lineHeight: 20, marginBottom: 16 },
+
   section:              { backgroundColor: T.surface, borderRadius: T.r12, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: T.border },
-  sectionHighlight:     { backgroundColor: '#1A0A0A', borderColor: '#DC262640', borderWidth: 1.5 },
   sectionTitle:         { color: T.text, fontSize: 14, fontWeight: T.bold, marginBottom: 8 },
-  sectionTitleHighlight:{ color: '#DC2626' },
   sectionBody:          { color: T.sub, fontSize: 13, lineHeight: 20 },
-  sectionBodyHighlight: { color: '#FCA5A5' },
 
   footer:      { alignItems: 'center', marginTop: 8, marginBottom: 20, gap: 4 },
   footerText:  { color: T.muted, fontSize: 12 },

@@ -118,7 +118,7 @@ export default function PhoneScreen() {
 
           <Text style={styles.legal}>
             En continuant vous acceptez nos{' '}
-            <Text style={styles.legalLink}>Conditions d'utilisation</Text>
+            <Text style={styles.legalLink} onPress={() => router.push('/(auth)/aup')}>Conditions d'utilisation</Text>
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
