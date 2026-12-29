@@ -1,0 +1,94 @@
+name: iOS 27 check
+
+# Builds the apps with Xcode 27 and opens them on iOS 27. Signs nothing, uses no
+# secrets and sends nothing to Apple.
+
+on:
+  push:
+    branches: ['fix/ios27-sdk']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: passenger
+            dir: apps/mobile-passenger
+            profile: production-ios
+          - app: driver
+            dir: apps/mobile-driver
+            profile: production-ios
+    defaults:
+      run:
+        working-directory: ${{ matrix.dir }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: ${{ matrix.dir }}/package-lock.json
+
+      - run: npm ci
+
+      - name: Type check
+        run: npx tsc --noEmit
+
+      - name: Load the build settings
+        env:
+          PROFILE: ${{ matrix.profile }}
+        run: |
+          node -e '
+            const b = require("./eas.json").build;
+            const env = (p) => ({ ...(b[p].extends ? env(b[p].extends) : {}), ...b[p].env });
+            for (const [k, v] of Object.entries(env(process.env.PROFILE))) console.log(`${k}=${String(v).startsWith("$") ? "launch-check" : v}`);
+          ' >> "$GITHUB_ENV"
+
+      - name: Create the iOS project
+        env:
+          CI: '1'
+        run: |
+          npx expo prebuild --platform ios --no-install
+          cd ios && pod install
+
+      - name: Build with Xcode 27
+        env:
+          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
+          LANG: en_US.UTF-8
+        run: |
+          xcodebuild -version
+          NAME=$(basename ios/*.xcworkspace .xcworkspace)
+          xcodebuild build -workspace "ios/$NAME.xcworkspace" -scheme "$NAME" \
+            -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$RUNNER_TEMP/dd" ARCHS=arm64 ONLY_ACTIVE_ARCH=NO > "$RUNNER_TEMP/build.log" 2>&1 \
+            || { grep -E 'error:' "$RUNNER_TEMP/build.log" | sort -u | head -20; exit 1; }
+          APP="$RUNNER_TEMP/dd/Build/Products/Release-iphonesimulator/$NAME.app"
+          echo "SDK $(plutil -extract DTSDKName raw "$APP/Info.plist"), version $(plutil -extract CFBundleShortVersionString raw "$APP/Info.plist")"
+          case "$(plutil -extract DTSDKName raw "$APP/Info.plist")" in iphonesimulator27*) ;; *) echo '::error::Not built with the iOS 27 SDK'; exit 1;; esac
+          echo "APP=$APP" >> "$GITHUB_ENV"; echo "NAME=$NAME" >> "$GITHUB_ENV"
+
+      - name: Open the app three times on iOS 27
+        timeout-minutes: 20
+        run: |
+          RUNTIME=$(xcrun simctl list runtimes available | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-27-[0-9-]+' | tail -1)
+          UDID=$(xcrun simctl create check 'iPhone 17 Pro' "$RUNTIME"); echo "$RUNTIME"
+          xcrun simctl bootstatus "$UDID" -b > /dev/null
+          xcrun simctl install "$UDID" "$APP"
+          bash "$GITHUB_WORKSPACE/.github/scripts/ios-launch-test.sh" "$UDID" "$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")" "$NAME" "$RUNNER_TEMP/results"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios27-${{ matrix.app }}
+          path: ${{ runner.temp }}/results
+          retention-days: 3

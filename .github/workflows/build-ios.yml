@@ -15,11 +15,11 @@ on:
 
 jobs:
   build:
-    # GitHub had no free xcode-27 Mac on 28 Dec 2026, so both apps use macos-26 (Xcode 26).
+    # Apple requires the iOS 27 SDK for uploads from April 2027: xcode-27 has it, macos-26 does not.
     # Builds on GitHub's Mac, not in Expo's cloud, whose monthly iOS
     # allowance is small. The skipped variant stays on Linux. The built app is not
     # kept as an artifact: this repository is public, so anyone could download it.
-    runs-on: ${{ (github.event.inputs.variant == 'both' || github.event.inputs.variant == matrix.variant) && 'macos-26' || 'ubuntu-latest' }}
+    runs-on: ${{ (github.event.inputs.variant == 'both' || github.event.inputs.variant == matrix.variant) && 'xcode-27' || 'ubuntu-latest' }}
     timeout-minutes: 75
     strategy:
       fail-fast: false
