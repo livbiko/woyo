@@ -80,8 +80,8 @@ jobs:
       - name: Open the app three times on iOS 27
         timeout-minutes: 20
         run: |
-          RUNTIME=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and (.identifier | contains("iOS-27"))) | .identifier] | last')
-          UDID=$(xcrun simctl create check 'iPhone 17 Pro' "$RUNTIME"); echo "$RUNTIME"
+          PICK=$(python3 "$GITHUB_WORKSPACE/.github/scripts/pick-iphone-simulator.py" 27); echo "$PICK"
+          UDID=${PICK%% *}
           xcrun simctl bootstatus "$UDID" -b > /dev/null
           xcrun simctl install "$UDID" "$APP"
           bash "$GITHUB_WORKSPACE/.github/scripts/ios-launch-test.sh" "$UDID" "$(plutil -extract CFBundleIdentifier raw "$APP/Info.plist")" "$NAME" "$RUNNER_TEMP/results"
