@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as Notifications from 'expo-notifications';
+import Constants from 'expo-constants';
 import { AppState, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import client from '../api/client';
@@ -34,7 +35,7 @@ const registerForPushNotifications = async (): Promise<string | null> => {
   }
 
   const token = await Notifications.getExpoPushTokenAsync({
-    projectId: '92171114-3675-41f3-946d-664b813b694d',
+    projectId: Constants.expoConfig?.extra?.eas?.projectId,
   });
 
   return token.data;
