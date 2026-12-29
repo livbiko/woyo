@@ -34,7 +34,7 @@ const VEHICLE_TYPES: { id: string; emoji: string; label: string; desc: string }[
 const VEHICLE_DISPLAY = [
   { emoji: '🏍️', label: 'Moto',     bg: '#7C3AED' },
   { emoji: '🚗',  label: 'Standard', bg: '#22C55E' },
-  { emoji: '🚙',  label: 'Comfort',  bg: '#E8701A' },
+  { emoji: '🚙',  label: 'Comfort',  bg: '#1F1F1F' },
   { emoji: '🚐',  label: 'XL',       bg: '#059669' },
 ];
 

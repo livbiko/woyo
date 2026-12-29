@@ -6,14 +6,14 @@ export const T = {
   elevated: '#F2F2F2',
   card:     '#EFEFEF',
 
-  // Brand — Woyo Gold
-  teal:       '#F4A825',
-  tealDim:    'rgba(244,168,37,0.10)',
-  tealBorder: 'rgba(244,168,37,0.30)',
+  // Brand — Woyo Red (225woyo.com)
+  teal:       '#E11D2E',
+  tealDim:    'rgba(225,29,46,0.10)',
+  tealBorder: 'rgba(225,29,46,0.30)',
 
   // Secondary accent
-  accent:     '#00B49A',
-  accentDim:  'rgba(0,180,154,0.10)',
+  accent:     '#A10D1C',
+  accentDim:  'rgba(161,13,28,0.10)',
 
   // Semantic colours
   success:  '#16A34A',
