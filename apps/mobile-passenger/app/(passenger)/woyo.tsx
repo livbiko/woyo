@@ -19,17 +19,22 @@ interface Quartier { _id: string; name: string; fare: number; }
 interface LocaliteCity { _id: string; name: string; fare: number; quartiers: Quartier[]; }
 interface MatchableLocalite { _id: string; name: string; fare: number; }
 
-// Cities carry their own fare AND a nested quartiers[] (Abidjan: Cocody,
-// Plateau, etc., each with a different fare). Matching only against the
-// top-level city list means an Abidjan address always resolves to the
-// generic city-level fare and never the correct quartier fare — flatten
-// both into one list so a quartier name can match directly, and put
-// quartiers first so they're preferred over their parent city on an
-// address-substring fallback match.
-const flattenLocalites = (cities: LocaliteCity[]): MatchableLocalite[] => [
-  ...cities.flatMap(c => c.quartiers.map(q => ({ _id: q._id, name: q.name, fare: q.fare }))),
-  ...cities.map(c => ({ _id: c._id, name: c.name, fare: c.fare })),
-];
+// "Le Plateau" and "Port-Bouet" (Google) are "Plateau" and "Port-Bouët" in our list.
+const plain = (name: string) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[-\s]+/g, ' ').replace(/^(le|la) /, '').trim();
+
+// The area that sets the price: the passenger's quartier where the city has some
+// (Cocody, Plateau…), else the city. `places` goes from the nearest name to the widest.
+const findZone = (cities: LocaliteCity[], places: string[]): MatchableLocalite | undefined => {
+  const names = places.map(plain);
+  const nearest = <Z extends MatchableLocalite>(zones: Z[]) => {
+    for (const name of names) {
+      const zone = zones.find(z => plain(z.name) === name);
+      if (zone) return zone;
+    }
+  };
+  const city = nearest(cities);
+  return nearest(city ? city.quartiers : cities.flatMap(c => c.quartiers)) ?? city;
+};
 
 const fetchPlaceSuggestions = async (input: string, location: { latitude: number; longitude: number } | null): Promise<PlaceSuggestion[]> => {
   if (input.length < 2) return [];
@@ -53,11 +58,18 @@ const getPlaceCoords = async (placeId: string) => {
   return json.result.geometry.location as { lat: number; lng: number };
 };
 
-const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
+// The address, and the names of the places around it. The address alone often says
+// only "Abidjan"; the quartier is in the other names.
+const reverseGeocode = async (lat: number, lng: number): Promise<{ address: string; places: string[] }> => {
   const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&language=fr&key=${GOOGLE_MAPS_KEY}`;
   const res = await fetch(url);
   const json = await res.json();
-  return (json.status === 'OK' && json.results.length) ? json.results[0].formatted_address : 'Ma position';
+  if (json.status !== 'OK' || !json.results.length) return { address: 'Ma position', places: [] };
+  const isPlace = (type: string) => /^(sublocality|locality|administrative_area_level_3)/.test(type);
+  return {
+    address: json.results[0].formatted_address,
+    places: json.results.flatMap((r: any) => r.address_components.filter((c: any) => c.types.some(isPlace)).map((c: any) => c.long_name)),
+  };
 };
 
 // The app's home page. `onTrack` opens the ride once a driver is found.
@@ -69,6 +81,7 @@ export default function WoyoScreen({ firstName, destination, onTrack }: { firstN
 
   const [location, setLocation] = useState<{ latitude: number; longitude: number } | null>(null);
   const [pickupAddress, setPickupAddress] = useState('Ma position');
+  const [pickupPlaces, setPickupPlaces] = useState<string[]>([]);
   const [pickupCoords, setPickupCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [pickupInput, setPickupInput] = useState('');
   const [pickupEditing, setPickupEditing] = useState(false);
@@ -97,7 +110,7 @@ export default function WoyoScreen({ firstName, destination, onTrack }: { firstN
   const dropoffDebounce = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pickupDebounce  = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const matchableLocalites = flattenLocalites(localites);
+  const matchableLocalites: MatchableLocalite[] = localites.flatMap(c => [c, ...c.quartiers]);
   const selectedCityObj = matchableLocalites.find(c => c._id === selectedCity);
   const effectiveLocaliteId = selectedCity;
   const effectiveFare = selectedCityObj?.fare ?? 0;
@@ -110,7 +123,10 @@ export default function WoyoScreen({ firstName, destination, onTrack }: { firstN
       const loc = await Location.getCurrentPositionAsync({});
       const coords = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
       setLocation(coords);
-      reverseGeocode(coords.latitude, coords.longitude).then(setPickupAddress).catch(() => {});
+      reverseGeocode(coords.latitude, coords.longitude).then(({ address, places }) => {
+        setPickupPlaces(places);
+        setPickupAddress(address);
+      }).catch(() => {});
     })();
     loadLocalites();
   }, []);
@@ -120,54 +136,30 @@ export default function WoyoScreen({ firstName, destination, onTrack }: { firstN
 
   useEffect(() => {
     if (!socket) return;
-    socket.on('woyo_trip_joined', (data: any) => {
+    const onJoined = (data: any) => {
       setBooking(false);
       setJoinedData({ fare: data.fare, driver: data.driver, distKm: data.distKm });
       setPhase('joined');
-    });
-    socket.on('driver_found', () => {
-      setBooking(false);
-      setPhase('joined');
-    });
-    socket.on('no_driver_found', () => {
+    };
+    const onNoDriver = () => {
       setBooking(false);
       setPhase('no_driver');
-    });
+    };
+    socket.on('woyo_trip_joined', onJoined);
+    socket.on('no_driver_found', onNoDriver);
     return () => {
-      socket.off('woyo_trip_joined');
-      socket.off('driver_found');
-      socket.off('no_driver_found');
+      socket.off('woyo_trip_joined', onJoined);
+      socket.off('no_driver_found', onNoDriver);
     };
   }, [socket]);
 
   useEffect(() => {
     if (localites.length === 0) return;
     if (!pickupAddress || pickupAddress === 'Ma position') { setLocationMatchStatus('loading'); return; }
-    const addr = pickupAddress.toLowerCase();
-    // Split "Rue X, Cocody, Abidjan, Côte d'Ivoire" into components and match each
-    // exactly against BOTH quartiers and cities — matching against quartiers
-    // is what actually lets "Cocody" win over "Abidjan" (the two used to be
-    // matched from separate lists, so a Cocody address always fell through
-    // to the generic Abidjan city fare instead of Cocody's own fare).
-    const matchable = flattenLocalites(localites);
-    const components = addr.split(',').map(s => s.trim());
-    for (const component of components) {
-      const match = matchable.find(c => component === c.name.toLowerCase());
-      if (match) {
-        setSelectedCity(match._id);
-        setLocationMatchStatus('matched');
-        return;
-      }
-    }
-    // Fallback: substring match on full address
-    const fallback = matchable.find(c => addr.includes(c.name.toLowerCase()));
-    if (fallback) {
-      setSelectedCity(fallback._id);
-      setLocationMatchStatus('matched');
-      return;
-    }
-    setLocationMatchStatus('unmatched');
-  }, [pickupAddress, localites]);
+    const zone = findZone(localites, [...pickupPlaces, ...pickupAddress.split(',')]);
+    setSelectedCity(zone?._id ?? '');
+    setLocationMatchStatus(zone ? 'matched' : 'unmatched');
+  }, [pickupAddress, pickupPlaces, localites]);
 
   const loadLocalites = async () => {
     try {
@@ -175,7 +167,7 @@ export default function WoyoScreen({ firstName, destination, onTrack }: { firstN
       if (data.success) {
         setLocalites(data.localites);
         if (preLocaliteId) {
-          const match = flattenLocalites(data.localites as LocaliteCity[]).find(c => c._id === preLocaliteId);
+          const match = (data.localites as LocaliteCity[]).flatMap((c): MatchableLocalite[] => [c, ...c.quartiers]).find(c => c._id === preLocaliteId);
           if (match) setSelectedCity(match._id);
         }
       }
@@ -195,10 +187,21 @@ export default function WoyoScreen({ firstName, destination, onTrack }: { firstN
   const handleSelectPickup = async (s: PlaceSuggestion) => {
     setPickupEditing(false);
     setPickupSuggestions([]);
-    setPickupAddress(s.description); // the city in it gives the zone and its price
     setPickupInput('');
     Keyboard.dismiss();
-    try { setPickupCoords(await getPlaceCoords(s.placeId)); } catch {}
+    // The price depends on the area: don't show one before the area is known.
+    setPickupCoords(null);
+    setLocationMatchStatus('loading');
+    try {
+      const coords = await getPlaceCoords(s.placeId);
+      const { places } = await reverseGeocode(coords.lat, coords.lng);
+      setPickupCoords(coords);
+      setPickupPlaces(places);
+      setPickupAddress(s.description);
+    } catch {
+      Alert.alert('Erreur', 'Impossible de localiser ce lieu. Vérifiez votre connexion et réessayez.');
+      setLocationMatchStatus(selectedCity ? 'matched' : 'unmatched');
+    }
   };
 
   const handleDropoffChange = (text: string) => {
@@ -243,7 +246,7 @@ export default function WoyoScreen({ firstName, destination, onTrack }: { firstN
       }
     } catch (err: any) {
       setBooking(false);
-      if (err.response?.data?.code === 'NO_WOYO_DRIVER') {
+      if (err.code === 'NO_WOYO_DRIVER') {
         setPhase('no_driver');
       } else {
         Alert.alert('Erreur', err.message ?? 'Une erreur est survenue.');

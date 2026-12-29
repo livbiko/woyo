@@ -81,7 +81,7 @@ client.interceptors.response.use(
     const isNetworkError = !err.response && (err.message === 'Network Error' || err.code === 'ECONNABORTED' || err.code === 'ERR_NETWORK');
     const isTimeout = err.code === 'ECONNABORTED' || (err.message ?? '').startsWith('timeout');
     const message = apiMessage ?? (isTimeout ? 'Erreur réseau.' : isNetworkError ? 'Erreur réseau.' : err.message ?? 'Erreur réseau.');
-    return Promise.reject(new Error(message));
+    return Promise.reject(Object.assign(new Error(message), { code: err.response?.data?.code }));
   }
 );
 

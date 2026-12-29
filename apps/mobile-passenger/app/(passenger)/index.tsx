@@ -49,20 +49,13 @@ const SERVICES = [
 
 interface Estimate { fare: number; distanceKm: number; durationMin: number; surgeMultiplier: number; }
 interface NearbyDriver { _id: string; vehicleType: string; lat: number; lng: number; }
-interface ActiveTrip { _id: string; status: string; vehicleType?: string; driver?: { _id: string; name: string; phone: string; vehiclePlate: string; rating: number; }; estimatedFare: number; dropoff?: { address?: string; coordinates?: { lat: number; lng: number } }; estimatedDistance?: number; }
+interface ActiveTrip { _id: string; status: string; serviceType?: string; joined?: boolean; vehicleType?: string; driver?: { _id: string; name: string; phone: string; vehiclePlate: string; rating: number; }; estimatedFare: number; dropoff?: { address?: string; coordinates?: { lat: number; lng: number } }; estimatedDistance?: number; }
 interface SavedAddress { _id: string; label: string; address: string; lat: number; lng: number; }
 interface TripReceipt { tripId: string; finalFare: number; driverName?: string; vehiclePlate?: string; distanceKm?: number; dropoffAddress?: string; }
 interface LatLng { lat: number; lng: number; }
 interface PlaceSuggestion { placeId: string; description: string; mainText: string; secondaryText: string; }
 
 const GOOGLE_MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
-
-// Outside Abidjan, lead with the Woyo shared-ride flow instead of the
-// full services grid. Abidjan stays on this screen unchanged (full
-// catalog), matching the plan's region split. Reuses the same
-// locality-matching approach as woyo.tsx (split the reverse-geocoded
-// address into components, match against known localites) rather than
-// duplicating booking/fare logic.
 
 const decodePolyline = (encoded: string): { latitude: number; longitude: number }[] => {
   const pts: { latitude: number; longitude: number }[] = [];
@@ -143,6 +136,8 @@ export default function HomeScreen() {
 
   const [activeTrip, setActiveTrip]       = useState<ActiveTrip | null>(null);
   const [searching, setSearching]         = useState(false);
+  const searchingRef                      = useRef(false); // the booking page shows its own message
+  searchingRef.current = searching;
   const [booking, setBooking]             = useState(false);
   const [chatOpen, setChatOpen]           = useState(false);
   const [editingDest, setEditingDest]     = useState(false);
@@ -282,7 +277,7 @@ export default function HomeScreen() {
     });
     socket.on('no_driver_found', () => {
       setSearching(false); setActiveTrip(null);
-      Alert.alert('Aucun chauffeur', 'Aucun chauffeur disponible. Réessayez dans quelques minutes.');
+      if (searchingRef.current) Alert.alert('Aucun chauffeur', 'Aucun chauffeur disponible. Réessayez dans quelques minutes.');
     });
     socket.on('trip_status_update', (data: { status: string }) => {
       loadActiveTrip();
@@ -345,7 +340,7 @@ export default function HomeScreen() {
       if (data.awaitingPayment !== undefined) {
         setPendingPayment(data.awaitingPayment?.tripId === paidTripId.current ? null : data.awaitingPayment);
       }
-      if (data.trip?.status === 'searching') setSearching(true);
+      setSearching(data.trip?.status === 'searching');
       if (data.trip?.status === 'in_progress' && location && data.trip.dropoff?.coordinates) {
         fetchRoute(location, data.trip.dropoff.coordinates.lat, data.trip.dropoff.coordinates.lng);
       }
@@ -825,19 +820,19 @@ export default function HomeScreen() {
                   <Text style={styles.destLabel}>Destination</Text>
                   <Text style={styles.destAddr} numberOfLines={1}>{activeTrip.dropoff?.address ?? '—'}</Text>
                 </View>
-                {['accepted', 'driver_arriving'].includes(activeTrip.status) && (
+                {activeTrip.serviceType !== 'woyo' && ['accepted', 'driver_arriving'].includes(activeTrip.status) && (
                   <TouchableOpacity style={styles.editDestBtn} onPress={() => { setNewDestInput(activeTrip.dropoff?.address ?? ''); setEditingDest(true); }}>
                     <Ionicons name="pencil-outline" size={16} color={T.teal} />
                   </TouchableOpacity>
                 )}
               </View>
 
-              <View style={styles.fareLine}>
-                <Text style={styles.fareLineLabel}>Tarif estimé</Text>
+              <View style={[styles.fareLine, activeTrip.joined && { paddingRight: 64 }]}>{/* room for the help button */}
+                <Text style={styles.fareLineLabel}>{activeTrip.serviceType === 'woyo' ? 'Tarif fixe' : 'Tarif estimé'}</Text>
                 <Text style={styles.fareLineAmount}>{activeTrip.estimatedFare.toLocaleString('fr-CI')} FCFA</Text>
               </View>
 
-              {activeTrip.driver && (
+              {activeTrip.driver && !activeTrip.joined && (
                 <TouchableOpacity style={styles.chatBtn} onPress={() => setChatOpen(true)}>
                   <Text style={styles.chatBtnText}>💬 Chat chauffeur</Text>
                 </TouchableOpacity>
