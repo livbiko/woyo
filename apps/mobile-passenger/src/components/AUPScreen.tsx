@@ -8,11 +8,11 @@ interface Section { title: string; body: string; highlight?: boolean; }
 const PASSENGER_SECTIONS: Section[] = [
   {
     title: '1. Objet',
-    body: 'Les présentes Conditions Générales d\'Utilisation (CGU) régissent l\'accès et l\'utilisation de l\'application Tekeche par tout passager. En utilisant l\'application, vous acceptez sans réserve les présentes conditions.',
+    body: 'Les présentes Conditions Générales d\'Utilisation (CGU) régissent l\'accès et l\'utilisation de l\'application Woyo par tout passager. En utilisant l\'application, vous acceptez sans réserve les présentes conditions.',
   },
   {
     title: '2. Description du service',
-    body: 'Tekeche est une plateforme de mise en relation entre passagers et chauffeurs professionnels à Abidjan, Côte d\'Ivoire. Tekeche agit en qualité d\'intermédiaire et n\'est pas une entreprise de transport.',
+    body: 'Woyo est une plateforme de mise en relation entre passagers et chauffeurs professionnels à Abidjan, Côte d\'Ivoire. Woyo agit en qualité d\'intermédiaire et n\'est pas une entreprise de transport.',
   },
   {
     title: '3. Obligations du passager',
@@ -24,24 +24,24 @@ const PASSENGER_SECTIONS: Section[] = [
   },
   {
     title: '5. Coopération avec les autorités',
-    body: 'TEKECHE SE RÉSERVE EXPRESSÉMENT LE DROIT DE COOPÉRER PLEINEMENT AVEC LES AUTORITÉS JUDICIAIRES ET POLICIÈRES.\n\nEn cas de signalement, plainte ou enquête concernant des faits délictueux ou criminels impliquant un utilisateur (passager ou chauffeur), Tekeche s\'engage à :\n\n• Communiquer aux autorités compétentes toutes les informations en sa possession : historique de courses, données de localisation GPS, informations d\'identification, échanges via le chat et tout autre élément pertinent\n• Suspendre immédiatement le compte concerné dès réception d\'une réquisition judiciaire ou d\'un signalement crédible\n• Conserver les données pertinentes conformément aux obligations légales en vigueur\n• Collaborer activement avec la Police Nationale, la Gendarmerie, le Parquet ou toute autre autorité compétente\n\nL\'utilisation de Tekeche implique l\'acceptation explicite de cette coopération. Aucune expectative de confidentialité ne peut être invoquée en cas d\'activité criminelle.',
+    body: 'WOYO SE RÉSERVE EXPRESSÉMENT LE DROIT DE COOPÉRER PLEINEMENT AVEC LES AUTORITÉS JUDICIAIRES ET POLICIÈRES.\n\nEn cas de signalement, plainte ou enquête concernant des faits délictueux ou criminels impliquant un utilisateur (passager ou chauffeur), Woyo s\'engage à :\n\n• Communiquer aux autorités compétentes toutes les informations en sa possession : historique de courses, données de localisation GPS, informations d\'identification, échanges via le chat et tout autre élément pertinent\n• Suspendre immédiatement le compte concerné dès réception d\'une réquisition judiciaire ou d\'un signalement crédible\n• Conserver les données pertinentes conformément aux obligations légales en vigueur\n• Collaborer activement avec la Police Nationale, la Gendarmerie, le Parquet ou toute autre autorité compétente\n\nL\'utilisation de Woyo implique l\'acceptation explicite de cette coopération. Aucune expectative de confidentialité ne peut être invoquée en cas d\'activité criminelle.',
     highlight: true,
   },
   {
     title: '6. Sécurité et signalement',
-    body: 'Tekeche met à disposition :\n• Un bouton SOS permettant d\'alerter les contacts d\'urgence et l\'équipe Tekeche\n• Un système de partage de course en temps réel\n• Un historique complet de chaque course\n\nTout incident grave doit être signalé à la Police (110) ou à la Gendarmerie. Tekeche ne se substitue pas aux services d\'urgence.',
+    body: 'Woyo met à disposition :\n• Un bouton SOS permettant d\'alerter les contacts d\'urgence et l\'équipe Woyo\n• Un système de partage de course en temps réel\n• Un historique complet de chaque course\n\nTout incident grave doit être signalé à la Police (110) ou à la Gendarmerie. Woyo ne se substitue pas aux services d\'urgence.',
   },
   {
     title: '7. Suspension et résiliation',
-    body: 'Tekeche se réserve le droit de suspendre ou supprimer tout compte en cas de :\n• Violation des présentes CGU\n• Signalement d\'un comportement dangereux ou frauduleux\n• Réquisition judiciaire\n• Avis négatifs répétés de la part des chauffeurs',
+    body: 'Woyo se réserve le droit de suspendre ou supprimer tout compte en cas de :\n• Violation des présentes CGU\n• Signalement d\'un comportement dangereux ou frauduleux\n• Réquisition judiciaire\n• Avis négatifs répétés de la part des chauffeurs',
   },
   {
     title: '8. Données personnelles',
-    body: 'Vos données personnelles (nom, numéro de téléphone, email, historique de courses, positions GPS) sont collectées et traitées conformément à notre Politique de confidentialité disponible sur tekeche.com/privacy.\n\nCes données peuvent être communiquées aux autorités sur réquisition judiciaire.',
+    body: 'Vos données personnelles (nom, numéro de téléphone, email, historique de courses, positions GPS) sont collectées et traitées conformément à notre Politique de confidentialité disponible sur 225woyo.com/privacy.\n\nCes données peuvent être communiquées aux autorités sur réquisition judiciaire.',
   },
   {
     title: '9. Acceptation',
-    body: 'En utilisant l\'application Tekeche, vous reconnaissez avoir lu, compris et accepté sans réserve les présentes conditions, y compris la clause de coopération avec les autorités (article 5).\n\nDernier mise à jour : juin 2026\nContact : support@tekeche.com',
+    body: 'En utilisant l\'application Woyo, vous reconnaissez avoir lu, compris et accepté sans réserve les présentes conditions, y compris la clause de coopération avec les autorités (article 5).\n\nDernière mise à jour : décembre 2026\nContact : support@livbiko.com',
   },
 ];
 
@@ -74,7 +74,7 @@ export default function AUPScreen({ onAccept, onBack, showAcceptButton = false }
         <View style={s.heroBox}>
           <Text style={s.heroEmoji}>{cfg.emoji}</Text>
           <Text style={s.heroTitle}>Politique d'utilisation acceptable</Text>
-          <Text style={s.heroSub}>Tekeche — {cfg.sub}</Text>
+          <Text style={s.heroSub}>Woyo — {cfg.sub}</Text>
         </View>
 
         {sections.map(sec => (
@@ -85,8 +85,8 @@ export default function AUPScreen({ onAccept, onBack, showAcceptButton = false }
         ))}
 
         <View style={s.footer}>
-          <Text style={s.footerText}>Tekeche — Abidjan, Côte d\'Ivoire</Text>
-          <Text style={s.footerText}>support@tekeche.com · tekeche.com</Text>
+          <Text style={s.footerText}>Woyo — Abidjan, Côte d\'Ivoire</Text>
+          <Text style={s.footerText}>support@livbiko.com · 225woyo.com</Text>
         </View>
 
         {showAcceptButton && onAccept && (
