@@ -91,8 +91,54 @@
     "body3": "Notre objectif : connecter chauffeurs independants et passagers, simplement et surement."
   },
   "legal": {
-    "title": "Mentions legales",
-    "body": "La politique de confidentialite et les conditions d'utilisation de l'application Woyo sont disponibles directement dans l'application. Pour toute question, contactez-nous a support@livbiko.com."
+    "title": "Mentions légales",
+    "body": "Woyo est exploité par LIVBIKO LIMITED, société immatriculée en Angleterre et au pays de Galles sous le numéro 15146574 (6 Chichester Wharf, Erith, DA8 1SF, Royaume-Uni). Contact : support@livbiko.com."
+  },
+  "terms": {
+    "title": "Conditions d'utilisation",
+    "subtitle": "Passagers · Dernière mise à jour : décembre 2026",
+    "intro": "Ces conditions s'appliquent à toute personne qui utilise l'application Woyo ou le site 225woyo.com comme passager. En créant un compte ou en réservant une course, vous les acceptez. Si vous n'êtes pas d'accord, n'utilisez pas le service.",
+    "other": "Conditions pour les chauffeurs",
+    "contactTitle": "Nous contacter",
+    "contactBody": "Pour toute question ou réclamation, écrivez-nous à support@livbiko.com ou contactez notre équipe depuis l'application.",
+    "sections": [
+      { "title": "1. Qui nous sommes", "body": "Woyo est exploité par LIVBIKO LIMITED, société immatriculée en Angleterre et au pays de Galles sous le numéro 15146574 (6 Chichester Wharf, Erith, DA8 1SF, Royaume-Uni). « Woyo » et « nous » désignent cette société." },
+      { "title": "2. Le service", "body": "Woyo met en relation des passagers et des chauffeurs indépendants en Côte d'Ivoire, pour des courses partagées à prix fixe : d'autres passagers peuvent voyager dans le même véhicule.\nWoyo est un intermédiaire. Woyo n'est pas une entreprise de transport et n'emploie pas les chauffeurs. Le service dépend des chauffeurs disponibles : nous ne pouvons pas garantir qu'un chauffeur acceptera chaque demande, ni une heure d'arrivée exacte." },
+      { "title": "3. Votre compte", "body": "• Vous devez avoir au moins 18 ans pour créer un compte.\n• Donnez des informations exactes et gardez-les à jour.\n• Votre compte est personnel. Ne communiquez jamais vos codes de connexion : notre équipe ne vous les demandera pas.\n• Vous pouvez supprimer votre compte à tout moment sur 225woyo.com/delete-account." },
+      { "title": "4. Prix et paiement", "body": "• Le prix est fixé selon la ville ou le quartier et s'affiche avant la réservation. Il s'entend par passager.\n• Vous payez avec l'un des moyens de paiement actifs dans l'application. Les espèces se remettent directement au chauffeur.\n• Un moyen de paiement affiché mais non sélectionnable n'est pas encore disponible." },
+      { "title": "5. Annulation", "body": "Vous pouvez annuler dans l'application avant la fin de la course. Une course à payer en espèces s'annule sans frais. Si des frais devaient s'appliquer à un autre moyen de paiement, ils vous seraient indiqués avant la réservation.\nMerci d'annuler le plus tôt possible : le chauffeur et les autres passagers comptent sur vous." },
+      { "title": "6. Vos engagements", "body": "• Respecter le chauffeur, les autres passagers et le véhicule.\n• Être présent au point de départ indiqué.\n• Payer le prix de la course.\n• Ne pas filmer, photographier ou enregistrer une personne sans son accord.\n• Signaler tout comportement dangereux ou inapproprié." },
+      { "title": "7. Ce qui est interdit", "body": "• Le harcèlement, les menaces, la violence et toute discrimination.\n• Les faux comptes, l'usurpation d'identité et la fraude.\n• Le transport d'objets dangereux ou illégaux.\n• Toute utilisation du service pour une activité illégale.\n• Toute tentative de perturber l'application ou d'accéder aux données d'autres personnes." },
+      { "title": "8. Sécurité et SOS", "body": "L'application permet d'alerter vos contacts d'urgence et notre équipe avec le bouton SOS, et de partager votre course. L'envoi dépend du réseau et de votre téléphone : nous ne pouvons pas garantir qu'une alerte arrivera toujours.\nWoyo ne remplace pas les services d'urgence. En cas de danger, appelez d'abord la police (110) ou la gendarmerie." },
+      { "title": "9. Assistant automatique", "body": "L'assistant de l'application est un programme d'intelligence artificielle. Il peut se tromper. Pour une question importante, contactez notre équipe." },
+      { "title": "10. Suspension du compte", "body": "Nous pouvons suspendre ou fermer un compte en cas de non-respect de ces conditions, de fraude, de danger pour une autre personne ou de demande d'une autorité. Sauf urgence ou interdiction légale, nous vous en donnons la raison. Vous pouvez contester cette décision en nous écrivant." },
+      { "title": "11. Données personnelles et autorités", "body": "Notre politique de confidentialité (225woyo.com/privacy) explique quelles données nous utilisons et pourquoi. Nous coopérons avec la police, la gendarmerie et la justice, et pouvons leur transmettre des informations lorsque la loi l'exige ou l'autorise." },
+      { "title": "12. Responsabilité", "body": "Nous sommes responsables du bon fonctionnement de la mise en relation, avec un soin raisonnable. Le chauffeur est responsable de sa conduite, de son véhicule et de son assurance.\nNous ne répondons pas des événements hors de notre contrôle, comme une panne de réseau ou un embouteillage.\nRien dans ces conditions ne limite une responsabilité que la loi interdit de limiter, notamment en cas de fraude, ou de décès ou de blessure causés par notre négligence." },
+      { "title": "13. Modification des conditions", "body": "Nous pouvons modifier ces conditions. La nouvelle version est publiée sur cette page avec sa date. Si un changement est important, nous vous prévenons dans l'application avant qu'il s'applique. Il ne s'applique pas aux courses déjà réservées." },
+      { "title": "14. Droit applicable et litiges", "body": "Écrivez-nous d'abord : nous chercherons une solution à l'amiable. Ces conditions sont soumises au droit ivoirien, et les tribunaux compétents de Côte d'Ivoire peuvent être saisis. Vous gardez toujours les droits que la loi de votre pays accorde aux consommateurs." }
+    ]
+  },
+  "termsDrivers": {
+    "title": "Conditions pour les chauffeurs",
+    "subtitle": "Woyo Chauffeur · Dernière mise à jour : décembre 2026",
+    "intro": "Ces conditions s'appliquent aux chauffeurs qui utilisent l'application Woyo Chauffeur. En vous inscrivant comme chauffeur partenaire, vous les acceptez.",
+    "other": "Conditions pour les passagers",
+    "contactTitle": "Nous contacter",
+    "contactBody": "Pour toute question ou réclamation, écrivez-nous à support@livbiko.com.",
+    "sections": [
+      { "title": "1. Qui nous sommes", "body": "Woyo est exploité par LIVBIKO LIMITED, société immatriculée en Angleterre et au pays de Galles sous le numéro 15146574 (6 Chichester Wharf, Erith, DA8 1SF, Royaume-Uni). « Woyo » et « nous » désignent cette société." },
+      { "title": "2. Votre statut", "body": "Vous êtes un prestataire indépendant, pas un salarié de Woyo. Vous choisissez quand vous êtes en ligne et quelles courses vous acceptez. Vous êtes responsable de votre véhicule, de votre assurance, de vos autorisations, de vos impôts et du respect du code de la route." },
+      { "title": "3. Conditions d'accès", "body": "• Avoir un permis de conduire valide et un véhicule en bon état, assuré et en règle.\n• Fournir des documents authentiques : pièce d'identité, permis de conduire, carte grise.\n• Attendre l'accord de notre équipe avant d'accepter des courses.\n• Garder vos documents et vos informations à jour." },
+      { "title": "4. Vos engagements", "body": "• Traiter chaque passager avec respect, sans discrimination.\n• Conduire prudemment, jamais sous l'effet de l'alcool ou d'une drogue.\n• Suivre l'itinéraire prévu ou convenu, y compris avec plusieurs passagers.\n• Garder le véhicule propre et sûr.\n• Protéger les informations des passagers et ne les utiliser que pour la course.\n• Signaler tout incident." },
+      { "title": "5. Ce qui est interdit", "body": "• La violence, le harcèlement et les menaces.\n• Retenir un passager contre sa volonté ou détourner le trajet.\n• Demander plus que le prix affiché dans l'application.\n• Prêter votre compte à une autre personne.\n• Utiliser le véhicule ou l'application pour une activité illégale." },
+      { "title": "6. Revenus et commission", "body": "La commission de Woyo est de 12 % du prix de chaque course ; vous recevez 88 %.\nOffre de lancement : la commission est de 0 % pour toutes les courses acceptées jusqu'au 30 juin 2027 inclus ; vous recevez alors 100 % du prix. La commission de 12 % s'applique aux courses acceptées à partir du 1er juillet 2027. Cette date est la même pour tous les chauffeurs." },
+      { "title": "7. Votre position", "body": "Lorsque vous êtes en ligne, l'application utilise votre position, même en arrière-plan ou écran éteint, pour vous proposer des courses proches et montrer votre arrivée au passager. Le suivi en arrière-plan s'arrête lorsque vous passez hors ligne." },
+      { "title": "8. Suspension du compte", "body": "Nous pouvons suspendre ou fermer un compte en cas de non-respect de ces conditions, de documents faux ou expirés, de mauvaises notes répétées, de danger pour une autre personne ou de demande d'une autorité. En cas de danger ou d'acte criminel, la suspension peut être immédiate. Sauf interdiction légale, nous vous en donnons la raison, et vous pouvez contester cette décision en nous écrivant." },
+      { "title": "9. Données personnelles et autorités", "body": "Notre politique de confidentialité (225woyo.com/privacy) explique quelles données nous utilisons et pourquoi. Nous coopérons avec la police, la gendarmerie et la justice, et pouvons leur transmettre des informations lorsque la loi l'exige ou l'autorise : identité, courses, positions et messages." },
+      { "title": "10. Responsabilité", "body": "Nous sommes responsables du bon fonctionnement de la mise en relation, avec un soin raisonnable. Nous ne garantissons pas un nombre de courses ni un revenu. Rien dans ces conditions ne limite une responsabilité que la loi interdit de limiter." },
+      { "title": "11. Modification des conditions", "body": "Nous pouvons modifier ces conditions. La nouvelle version est publiée sur cette page avec sa date. Nous vous prévenons dans l'application avant tout changement important, notamment de la commission." },
+      { "title": "12. Droit applicable et litiges", "body": "Écrivez-nous d'abord : nous chercherons une solution à l'amiable. Ces conditions sont soumises au droit ivoirien, et les tribunaux compétents de Côte d'Ivoire peuvent être saisis." }
+    ]
   },
   "privacy": {
     "title": "Politique de confidentialité",
@@ -140,6 +186,7 @@
     "drive": "Chauffeur",
     "privacy": "Confidentialite",
     "terms": "Conditions",
+    "legalNotice": "Mentions légales",
     "rights": "Tous droits reserves."
   }
 }

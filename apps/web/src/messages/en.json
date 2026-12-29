@@ -91,8 +91,54 @@
     "body3": "Our goal: connecting independent drivers and riders, simply and reliably."
   },
   "legal": {
-    "title": "Legal",
-    "body": "The Woyo app's privacy policy and terms of use are available directly within the app. For any questions, contact us at support@livbiko.com."
+    "title": "Legal notice",
+    "body": "Woyo is operated by LIVBIKO LIMITED, a company registered in England and Wales under number 15146574 (6 Chichester Wharf, Erith, DA8 1SF, United Kingdom). Contact: support@livbiko.com."
+  },
+  "terms": {
+    "title": "Terms of Service",
+    "subtitle": "Passengers · Last updated: December 2026",
+    "intro": "These terms apply to anyone who uses the Woyo app or the 225woyo.com website as a passenger. By creating an account or booking a ride, you accept them. If you do not agree, please do not use the service.",
+    "other": "Terms for drivers",
+    "contactTitle": "Contact us",
+    "contactBody": "For any question or complaint, write to support@livbiko.com or contact our team from the app.",
+    "sections": [
+      { "title": "1. Who we are", "body": "Woyo is operated by LIVBIKO LIMITED, a company registered in England and Wales under number 15146574 (6 Chichester Wharf, Erith, DA8 1SF, United Kingdom). \"Woyo\", \"we\" and \"us\" mean this company." },
+      { "title": "2. The service", "body": "Woyo connects passengers with independent drivers in Côte d'Ivoire for shared rides at a fixed price: other passengers may travel in the same vehicle.\nWoyo is an intermediary. Woyo is not a transport company and does not employ the drivers. The service depends on which drivers are available: we cannot guarantee that a driver will accept every request, or an exact arrival time." },
+      { "title": "3. Your account", "body": "• You must be at least 18 years old to create an account.\n• Give accurate information and keep it up to date.\n• Your account is personal. Never share your sign-in codes: our team will not ask for them.\n• You can delete your account at any time at 225woyo.com/delete-account." },
+      { "title": "4. Prices and payment", "body": "• The price is set by city or district and shown before you book. It is per passenger.\n• You pay with one of the payment methods active in the app. Cash is given directly to the driver.\n• A payment method that is shown but cannot be selected is not available yet." },
+      { "title": "5. Cancelling", "body": "You can cancel in the app before the ride ends. Cancelling a ride to be paid in cash is free. If a fee ever applied to another payment method, it would be shown to you before booking.\nPlease cancel as early as possible: the driver and the other passengers are counting on you." },
+      { "title": "6. What we ask of you", "body": "• Respect the driver, the other passengers and the vehicle.\n• Be at the pick-up point you gave.\n• Pay the price of the ride.\n• Do not film, photograph or record anyone without their consent.\n• Report any dangerous or inappropriate behaviour." },
+      { "title": "7. What is not allowed", "body": "• Harassment, threats, violence and any discrimination.\n• Fake accounts, impersonation and fraud.\n• Carrying dangerous or illegal items.\n• Using the service for any illegal activity.\n• Trying to disrupt the app or access other people's data." },
+      { "title": "8. Safety and SOS", "body": "The app lets you alert your emergency contacts and our team with the SOS button, and share your ride. Sending depends on the network and your phone: we cannot guarantee that an alert will always arrive.\nWoyo does not replace the emergency services. If you are in danger, call the police (110) or the gendarmerie first." },
+      { "title": "9. Automated assistant", "body": "The assistant in the app is an artificial intelligence program. It can make mistakes. For anything important, contact our team." },
+      { "title": "10. Account suspension", "body": "We may suspend or close an account if these terms are broken, in case of fraud or danger to another person, or at the request of an authority. Except in an emergency or where the law forbids it, we tell you why. You can challenge the decision by writing to us." },
+      { "title": "11. Personal data and authorities", "body": "Our privacy policy (225woyo.com/en/privacy) explains which data we use and why. We cooperate with the police, the gendarmerie and the courts, and may give them information where the law requires or allows it." },
+      { "title": "12. Liability", "body": "We are responsible for running the matching service with reasonable care. The driver is responsible for their driving, their vehicle and their insurance.\nWe are not responsible for events outside our control, such as a network failure or a traffic jam.\nNothing in these terms limits a liability that the law does not allow us to limit, in particular for fraud, or for death or injury caused by our negligence." },
+      { "title": "13. Changes to these terms", "body": "We may change these terms. The new version is published on this page with its date. If a change is important, we tell you in the app before it applies. It does not apply to rides already booked." },
+      { "title": "14. Governing law and disputes", "body": "Write to us first: we will look for a friendly solution. These terms are governed by the law of Côte d'Ivoire, and the competent courts of Côte d'Ivoire may hear disputes. You always keep the rights that the law of your country gives consumers." }
+    ]
+  },
+  "termsDrivers": {
+    "title": "Terms for drivers",
+    "subtitle": "Woyo Chauffeur · Last updated: December 2026",
+    "intro": "These terms apply to drivers who use the Woyo Chauffeur app. By registering as a partner driver, you accept them.",
+    "other": "Terms for passengers",
+    "contactTitle": "Contact us",
+    "contactBody": "For any question or complaint, write to support@livbiko.com.",
+    "sections": [
+      { "title": "1. Who we are", "body": "Woyo is operated by LIVBIKO LIMITED, a company registered in England and Wales under number 15146574 (6 Chichester Wharf, Erith, DA8 1SF, United Kingdom). \"Woyo\", \"we\" and \"us\" mean this company." },
+      { "title": "2. Your status", "body": "You are an independent contractor, not an employee of Woyo. You choose when you are online and which rides you accept. You are responsible for your vehicle, your insurance, your permits, your taxes and following the highway code." },
+      { "title": "3. Requirements", "body": "• Have a valid driving licence and a vehicle that is in good condition, insured and legally compliant.\n• Provide genuine documents: identity document, driving licence, vehicle registration.\n• Wait for our team's approval before accepting rides.\n• Keep your documents and information up to date." },
+      { "title": "4. What we ask of you", "body": "• Treat every passenger with respect and without discrimination.\n• Drive carefully, never under the influence of alcohol or drugs.\n• Follow the planned or agreed route, including with several passengers.\n• Keep the vehicle clean and safe.\n• Protect passengers' information and use it only for the ride.\n• Report any incident." },
+      { "title": "5. What is not allowed", "body": "• Violence, harassment and threats.\n• Holding a passenger against their will or diverting the route.\n• Asking for more than the price shown in the app.\n• Lending your account to someone else.\n• Using the vehicle or the app for any illegal activity." },
+      { "title": "6. Earnings and commission", "body": "Woyo's commission is 12% of the price of each ride; you receive 88%.\nLaunch offer: the commission is 0% for all rides accepted up to and including 30 June 2027; you then receive 100% of the price. The 12% commission applies to rides accepted from 1 July 2027. This date is the same for all drivers." },
+      { "title": "7. Your location", "body": "While you are online, the app uses your location, even in the background or with the screen off, to offer you nearby rides and show the passenger your arrival. Background tracking stops when you go offline." },
+      { "title": "8. Account suspension", "body": "We may suspend or close an account if these terms are broken, if documents are false or expired, in case of repeated poor ratings or danger to another person, or at the request of an authority. In case of danger or a criminal act, suspension can be immediate. Unless the law forbids it, we tell you why, and you can challenge the decision by writing to us." },
+      { "title": "9. Personal data and authorities", "body": "Our privacy policy (225woyo.com/en/privacy) explains which data we use and why. We cooperate with the police, the gendarmerie and the courts, and may give them information where the law requires or allows it: identity, rides, locations and messages." },
+      { "title": "10. Liability", "body": "We are responsible for running the matching service with reasonable care. We do not guarantee a number of rides or an income. Nothing in these terms limits a liability that the law does not allow us to limit." },
+      { "title": "11. Changes to these terms", "body": "We may change these terms. The new version is published on this page with its date. We tell you in the app before any important change, in particular to the commission." },
+      { "title": "12. Governing law and disputes", "body": "Write to us first: we will look for a friendly solution. These terms are governed by the law of Côte d'Ivoire, and the competent courts of Côte d'Ivoire may hear disputes." }
+    ]
   },
   "privacy": {
     "title": "Privacy Policy",
@@ -140,6 +186,7 @@
     "drive": "Drive",
     "privacy": "Privacy",
     "terms": "Terms",
+    "legalNotice": "Legal notice",
     "rights": "All rights reserved."
   }
 }

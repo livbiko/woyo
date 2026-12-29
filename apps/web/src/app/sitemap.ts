@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 const SITE_URL = 'https://225woyo.com';
-const PAGES = ['', '/ride', '/drive', '/safety', '/about', '/support', '/legal'];
+const PAGES = ['', '/ride', '/drive', '/safety', '/about', '/support', '/legal', '/terms', '/terms/drivers'];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return PAGES.map((path) => ({

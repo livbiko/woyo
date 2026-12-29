@@ -52,7 +52,8 @@ export function Footer() {
             <h3 className="mb-3 text-sm font-semibold text-white/90">{t('legal')}</h3>
             <ul className="space-y-2 text-sm text-white/60">
               <li><Link href="/privacy" className="hover:text-red">{t('privacy')}</Link></li>
-              <li><Link href="/legal" className="hover:text-red">{t('terms')}</Link></li>
+              <li><Link href="/terms" className="hover:text-red">{t('terms')}</Link></li>
+              <li><Link href="/legal" className="hover:text-red">{t('legalNotice')}</Link></li>
             </ul>
           </div>
         </div>
