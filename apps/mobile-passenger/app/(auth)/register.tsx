@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from '../../src/components/SafeArea';
+import AboveKeyboard from '../../src/components/AboveKeyboard';
 import Button from '../../src/components/Button';
 import client from '../../src/api/client';
 import { safeError } from '../../src/utils/errorMessage';
@@ -43,7 +44,7 @@ export default function RegisterScreen() {
 
   return (
     <SafeAreaView style={styles.safe}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.kav}>
+      <AboveKeyboard>
         <ScrollView contentContainerStyle={styles.inner} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
 
           {/* Branding */}
@@ -142,14 +143,13 @@ export default function RegisterScreen() {
             </Text>
           </Text>
         </ScrollView>
-      </KeyboardAvoidingView>
+      </AboveKeyboard>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   safe:         { flex: 1, backgroundColor: T.bg },
-  kav:          { flex: 1 },
   inner:        { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 40 },
 
   brandRow:       { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 32 },
