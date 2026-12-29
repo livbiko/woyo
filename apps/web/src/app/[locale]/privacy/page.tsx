@@ -2,12 +2,12 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { PageHero } from '@/components/PageHero';
 
-export const metadata: Metadata = { title: 'Politique de confidentialite' };
+export const metadata: Metadata = { title: 'Politique de confidentialité' };
 
 export default async function PrivacyPage() {
   const t = await getTranslations('privacy');
 
-  const sections = [1, 2, 3, 4, 5, 6, 7] as const;
+  const sections = [1, 2, 3, 4, 5, 6, 7, 8] as const;
 
   return (
     <>
@@ -18,7 +18,7 @@ export default async function PrivacyPage() {
           {sections.map((n) => (
             <div key={n}>
               <h2 className="mb-2 text-lg font-semibold text-ink">{t(`section${n}Title`)}</h2>
-              <p>{t(`section${n}Body`)}</p>
+              <p className="whitespace-pre-line">{t(`section${n}Body`)}</p>
             </div>
           ))}
           <div>
