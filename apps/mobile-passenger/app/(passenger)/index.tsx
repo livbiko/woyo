@@ -1,7 +1,7 @@
 ﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import {
-  ActivityIndicator, Alert, Animated, Dimensions, Keyboard, Linking, Modal, ScrollView,
+  ActivityIndicator, Alert, Animated, AppState, Dimensions, Keyboard, Linking, Modal, ScrollView,
   Share, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { SafeAreaView } from '../../src/components/SafeArea';
@@ -21,6 +21,8 @@ import { api } from '../../convex/_generated/api';
 import { T } from '../../src/theme';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
+
+const OPERATORS: Record<string, string> = { orange_money: 'Orange Money', wave: 'Wave', mtn_momo: 'MTN MoMo' };
 
 const VEHICLE_TYPES: { id: string; emoji: string; label: string; desc: string }[] = [
   { id: 'moto',     emoji: '🏍️', label: 'Moto',     desc: 'Rapide & éco' },
@@ -156,6 +158,7 @@ export default function HomeScreen() {
   const [chosenMethod, setPaymentMethod]  = useState<PaymentMethod>('cash');
   const paymentMethod = canUse(chosenMethod) ? chosenMethod : 'cash';
   const [pendingPayment, setPendingPayment] = useState<{ tripId: string; method: string; amount: number; paymentUrl: string | null } | null>(null);
+  const paidTripId = useRef<string | null>(null);
   const [promoCode, setPromoCode]         = useState('');
   const [promoResult, setPromoResult]     = useState<{ discount: number; finalFare: number; code: string } | null>(null);
   const [promoLoading, setPromoLoading]   = useState(false);
@@ -224,8 +227,8 @@ export default function HomeScreen() {
     if (openSearch === '1') setSearchActive(true);
   }, [openSearch]);
 
-  // The receipt and the rating are drawn on the trip page: it stays until they are closed.
-  const phase = (activeTrip || searching || receipt || completedTripId) ? 'trip' : dropoffCoords && Object.keys(estimates).length > 0 ? 'booking' : 'search';
+  // The payment reminder, the receipt and the rating are drawn on the trip page: it stays until they are closed.
+  const phase = (activeTrip || searching || pendingPayment || receipt || completedTripId) ? 'trip' : dropoffCoords && Object.keys(estimates).length > 0 ? 'booking' : 'search';
 
   const fetchNearbyDrivers = useCallback(async (lat: number, lng: number) => {
     try {
@@ -264,7 +267,10 @@ export default function HomeScreen() {
       fetchNearbyDrivers(coords.latitude, coords.longitude);
     })();
     loadActiveTrip();
+    // Back from the operator's payment page: events sent meanwhile may have been missed.
+    const foreground = AppState.addEventListener('change', (state) => { if (state === 'active') loadActiveTrip(); });
     client.get('/address').then(({ data }) => setSavedAddresses(data.addresses ?? [])).catch(() => {});
+    return () => foreground.remove();
   }, []);
 
   // Once we know the user's address, check whether they're in an Abidjan
@@ -309,16 +315,10 @@ export default function HomeScreen() {
     });
     socket.on('payment_required', (data: { tripId: string; method: string; amount: number; paymentUrl: string | null }) => {
       setPendingPayment(data);
-      const labels: Record<string, string> = { orange_money: 'Orange Money', wave: 'Wave', mtn_momo: 'MTN MoMo' };
-      const label = labels[data.method] ?? data.method;
-      if (data.paymentUrl) {
-        Linking.openURL(data.paymentUrl).catch(() => {});
-        Alert.alert(`Paiement ${label}`, `Complète le paiement de ${data.amount.toLocaleString('fr-CI')} FCFA dans l'application ${label} puis reviens ici.`);
-      } else {
-        Alert.alert(`Confirme ton paiement ${label}`, `Tu vas recevoir une demande de paiement de ${data.amount.toLocaleString('fr-CI')} FCFA sur ton téléphone. Accepte-la pour finaliser la course.`);
-      }
+      if (data.paymentUrl) Linking.openURL(data.paymentUrl).catch(() => {});
     });
     socket.on('payment_confirmed', (data: { tripId: string; amount: number }) => {
+      paidTripId.current = data.tripId;
       setPendingPayment(null);
       setActiveTrip((prev) => {
         const finalFare = data.amount ?? prev?.estimatedFare ?? 0;
@@ -366,6 +366,10 @@ export default function HomeScreen() {
     try {
       const { data } = await client.get('/rides/active');
       setActiveTrip(data.trip);
+      // A ride still to pay, also after the app was closed. Older servers don't send it.
+      if (data.awaitingPayment !== undefined) {
+        setPendingPayment(data.awaitingPayment?.tripId === paidTripId.current ? null : data.awaitingPayment);
+      }
       if (data.trip?.status === 'searching') setSearching(true);
       if (data.trip?.status === 'in_progress' && location && data.trip.dropoff?.coordinates) {
         fetchRoute(location, data.trip.dropoff.coordinates.lat, data.trip.dropoff.coordinates.lng);
@@ -1212,9 +1216,32 @@ export default function HomeScreen() {
         ) : null}
       </View>
 
-      {/* Receipt modal */}
-      <Modal visible={!!receipt} transparent animationType="slide">
+      {/* Payment reminder, then receipt: one window, because iOS can't open one while another closes */}
+      <Modal visible={!!receipt || !!pendingPayment} transparent animationType="slide">
         <View style={styles.overlay}>
+          {!receipt && pendingPayment ? (
+          <View style={styles.receiptCard}>
+            <View style={{ alignItems: 'center', marginBottom: 12 }}>
+              <Ionicons name="time-outline" size={56} color={T.teal} />
+            </View>
+            <Text style={styles.receiptTitle}>Paiement en attente</Text>
+            <View style={styles.receiptFareBox}>
+              <Text style={styles.receiptFareLabel}>À payer avec {OPERATORS[pendingPayment.method] ?? pendingPayment.method}</Text>
+              <Text style={styles.receiptFareAmt}>{pendingPayment.amount.toLocaleString('fr-CI')} FCFA</Text>
+            </View>
+            <Text style={{ color: T.sub, fontSize: 14, lineHeight: 20, textAlign: 'center' }}>
+              {pendingPayment.paymentUrl
+                ? 'Votre reçu s\'affichera ici dès que le paiement sera confirmé. Si vous venez de payer, patientez un instant.'
+                : 'Une demande de paiement arrive sur votre téléphone. Acceptez-la : votre reçu s\'affichera ensuite ici.'}
+            </Text>
+            {pendingPayment.paymentUrl ? (
+              <Button label="Payer maintenant" onPress={() => {
+                Linking.openURL(pendingPayment.paymentUrl!).catch(() => Alert.alert('Erreur', 'Impossible d\'ouvrir la page de paiement. Réessayez.'));
+              }} style={{ marginTop: 20 }} />
+            ) : null}
+            <Button label="Plus tard" variant="ghost" onPress={() => setPendingPayment(null)} style={{ marginTop: 6 }} />
+          </View>
+          ) : (
           <View style={styles.receiptCard}>
             <View style={{ alignItems: 'center', marginBottom: 12 }}>
               <Ionicons name="checkmark-circle" size={56} color={T.success} />
@@ -1237,6 +1264,7 @@ export default function HomeScreen() {
             <Button label="Évaluer le chauffeur" onPress={() => { setCompletedTripId(receipt!.tripId); setReceipt(null); }} style={{ marginTop: 20 }} />
             <Button label="Fermer" variant="ghost" onPress={() => setReceipt(null)} style={{ marginTop: 6 }} />
           </View>
+          )}
         </View>
       </Modal>
 
