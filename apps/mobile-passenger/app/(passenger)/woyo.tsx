@@ -10,6 +10,7 @@ import * as Location from 'expo-location';
 import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
 import { PAYMENT_METHODS, usePaymentMethods, type PaymentMethod } from '../../src/hooks/usePaymentMethods';
+import { askForNotifications } from '../../src/hooks/usePushNotifications';
 import { T } from '../../src/theme';
 
 const GOOGLE_MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
@@ -233,6 +234,7 @@ export default function WoyoScreen({ firstName, destination, onTrack }: { firstN
         dropoffAddress, dropoffLat: dropoffCoords.lat, dropoffLng: dropoffCoords.lng,
         paymentMethod, localiteId: effectiveLocaliteId,
       });
+      askForNotifications();
       if (data.joined && data.trip) {
         // Immediate join — socket event may come too; set state defensively
         setJoinedData({ fare: data.fare, driver: data.trip.driver, distKm: '—' });
