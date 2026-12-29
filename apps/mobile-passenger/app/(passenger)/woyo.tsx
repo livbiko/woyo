@@ -6,7 +6,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
-import * as Location from 'expo-location';
+import { currentPosition } from '../../src/lib/currentPosition';
 import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
 import { PAYMENT_METHODS, usePaymentMethods, type PaymentMethod } from '../../src/hooks/usePaymentMethods';
@@ -96,6 +96,10 @@ export default function WoyoScreen({ firstName, destination, onTrack }: { firstN
   const [selectedCity, setSelectedCity] = useState('');
   const [locationMatchStatus, setLocationMatchStatus] = useState<'loading' | 'matched' | 'unmatched'>('loading');
 
+  const [gpsFailed, setGpsFailed] = useState(false);
+  const [pricesFailed, setPricesFailed] = useState(false);
+  const typedPickup = useRef(false);
+
   const { canUse: isReady } = usePaymentMethods();
   // The server does not check the wallet's balance for a shared ride.
   const canUse = (m: PaymentMethod) => m !== 'wallet' && isReady(m);
@@ -115,21 +119,31 @@ export default function WoyoScreen({ firstName, destination, onTrack }: { firstN
   const selectedCityObj = matchableLocalites.find(c => c._id === selectedCity);
   const effectiveLocaliteId = selectedCity;
   const effectiveFare = selectedCityObj?.fare ?? 0;
+  const noPosition = gpsFailed && pickupAddress === 'Ma position';
   const canBook = !!dropoffCoords && !!effectiveLocaliteId && locationMatchStatus === 'matched';
 
   useEffect(() => {
+    // Refused, no signal or no network: ask for the address instead of waiting forever.
+    // A position that comes later is still used, unless an address was chosen meanwhile.
+    const slow = setTimeout(() => setGpsFailed(true), 15000);
     (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return;
-      const loc = await Location.getCurrentPositionAsync({});
-      const coords = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
-      setLocation(coords);
-      reverseGeocode(coords.latitude, coords.longitude).then(({ address, places }) => {
+      try {
+        const coords = await currentPosition();
+        if (!coords) { setGpsFailed(true); return; }
+        setLocation(coords);
+        const { address, places } = await reverseGeocode(coords.latitude, coords.longitude);
+        if (typedPickup.current) return;
+        if (address === 'Ma position') { setGpsFailed(true); return; }
         setPickupPlaces(places);
         setPickupAddress(address);
-      }).catch(() => {});
+      } catch {
+        setGpsFailed(true);
+      } finally {
+        clearTimeout(slow);
+      }
     })();
     loadLocalites();
+    return () => clearTimeout(slow);
   }, []);
 
   // "Book again" in the history brings the destination here.
@@ -163,6 +177,7 @@ export default function WoyoScreen({ firstName, destination, onTrack }: { firstN
   }, [pickupAddress, pickupPlaces, localites]);
 
   const loadLocalites = async () => {
+    setPricesFailed(false);
     try {
       const { data } = await client.get('/woyo/localites');
       if (data.success) {
@@ -172,7 +187,7 @@ export default function WoyoScreen({ firstName, destination, onTrack }: { firstN
           if (match) setSelectedCity(match._id);
         }
       }
-    } catch {}
+    } catch { setPricesFailed(true); }
   };
 
   const handlePickupChange = (text: string) => {
@@ -196,6 +211,7 @@ export default function WoyoScreen({ firstName, destination, onTrack }: { firstN
     try {
       const coords = await getPlaceCoords(s.placeId);
       const { places } = await reverseGeocode(coords.lat, coords.lng);
+      typedPickup.current = true;
       setPickupCoords(coords);
       setPickupPlaces(places);
       setPickupAddress(s.description);
@@ -420,15 +436,22 @@ export default function WoyoScreen({ firstName, destination, onTrack }: { firstN
         {/* Position section */}
         <Text style={s.sectionLabel}>Votre position</Text>
         <View style={s.positionCard}>
-          <View style={s.positionRow}>
+          <TouchableOpacity style={s.positionRow} disabled={!noPosition} onPress={() => setPickupEditing(true)} activeOpacity={0.8}>
             <View style={s.positionIconWrap}>
               <Ionicons name="location" size={18} color={T.teal} />
             </View>
-            <Text style={s.positionAddress} numberOfLines={2}>
-              {pickupAddress === 'Ma position' ? 'Détection GPS en cours…' : pickupAddress}
+            <Text style={s.positionAddress} numberOfLines={3}>
+              {noPosition
+                ? 'Position introuvable. Touchez ici pour saisir votre adresse de départ.'
+                : pickupAddress === 'Ma position' ? 'Détection GPS en cours…' : pickupAddress}
             </Text>
-          </View>
-          {locationMatchStatus === 'loading' && (
+          </TouchableOpacity>
+          {pricesFailed && (
+            <TouchableOpacity onPress={loadLocalites}>
+              <Text style={s.positionUnmatched}>Les tarifs n'ont pas pu être chargés. Touchez ici pour réessayer.</Text>
+            </TouchableOpacity>
+          )}
+          {locationMatchStatus === 'loading' && !noPosition && !pricesFailed && (
             <ActivityIndicator color={T.teal} size="small" style={s.positionLoading} />
           )}
           {locationMatchStatus === 'matched' && selectedCityObj && (

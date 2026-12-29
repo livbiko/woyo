@@ -7,7 +7,7 @@ import {
 import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
 import MapView, { Marker, Polyline } from 'react-native-maps';
-import * as Location from 'expo-location';
+import { currentPosition } from '../../src/lib/currentPosition';
 import { useQuery } from 'convex/react';
 import Button from '../../src/components/Button';
 import RatingModal from '../../src/components/RatingModal';
@@ -254,10 +254,8 @@ export default function HomeScreen() {
 
   useEffect(() => {
     (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return;
-      const loc = await Location.getCurrentPositionAsync({});
-      const coords = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
+      const coords = await currentPosition().catch(() => null);
+      if (!coords) return;
       setLocation(coords);
       reverseGeocode(coords.latitude, coords.longitude).then(setPickupAddress).catch(() => {});
       fetchNearbyDrivers(coords.latitude, coords.longitude);
