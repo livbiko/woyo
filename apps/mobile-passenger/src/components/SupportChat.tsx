@@ -1,12 +1,16 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Modal,
-  StyleSheet, Text, TextInput, TouchableOpacity, View,
+  ActivityIndicator, Alert, FlatList, KeyboardAvoidingView, Linking, Modal,
+  ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import * as SecureStore from 'expo-secure-store';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import client from '../api/client';
 import { T } from '../theme';
+
+// Bump the version when the notice changes in substance, so people are asked again.
+const CONSENT_KEY = 'aiChatConsent.v1';
 
 interface Message { id: string; role: 'user' | 'assistant'; content: string; }
 
@@ -22,11 +26,21 @@ export default function SupportChat() {
   const [subject, setSubject]     = useState('');
   const [ticketMsg, setTicketMsg] = useState('');
   const [sending, setSending]     = useState(false);
+  const [agreed, setAgreed]       = useState(false);
   const listRef = useRef<FlatList>(null);
+
+  useEffect(() => {
+    SecureStore.getItemAsync(CONSENT_KEY).then(v => { if (v === 'yes') setAgreed(true); }).catch(() => {});
+  }, []);
+
+  function agree() {
+    setAgreed(true);
+    SecureStore.setItemAsync(CONSENT_KEY, 'yes').catch(() => {});
+  }
 
   async function send() {
     const text = input.trim();
-    if (!text || loading) return;
+    if (!text || loading || !agreed) return;
 
     const userMsg: Message = { id: Date.now().toString(), role: 'user', content: text };
     const next = [...messages, userMsg];
@@ -89,7 +103,7 @@ export default function SupportChat() {
               </View>
               <View>
                 <Text style={s.headerTitle}>{mode === 'ticket' ? 'Ticket support' : 'Assistant Woyo'}</Text>
-                <Text style={s.headerSub}>{mode === 'ticket' ? 'Réponse sous 24h' : 'Support 24/7'}</Text>
+                <Text style={s.headerSub}>{mode === 'ticket' ? 'Réponse sous 24h' : 'Réponses automatiques (IA)'}</Text>
               </View>
             </View>
             <View style={s.headerActions}>
@@ -105,7 +119,30 @@ export default function SupportChat() {
             </View>
           </View>
 
-          {mode === 'chat' ? (
+          {mode === 'chat' && !agreed ? (
+            <ScrollView contentContainerStyle={[s.consent, { paddingBottom: Math.max(insets.bottom, 20) }]}>
+              <View style={s.consentIcon}><Ionicons name="sparkles" size={26} color={T.teal} /></View>
+              <Text style={s.consentTitle}>Avant de commencer</Text>
+              <Text style={s.consentText}>
+                L'assistant Woyo est une intelligence artificielle, pas une personne. Il peut se tromper.
+              </Text>
+              <Text style={s.consentText}>
+                Pour vous répondre, les messages que vous écrivez ici sont envoyés à Anthropic, une société extérieure. Nous n'y ajoutons ni votre nom, ni votre numéro, ni votre position.
+              </Text>
+              <Text style={s.consentText}>
+                N'écrivez pas de mot de passe, de code secret ou d'information bancaire.
+              </Text>
+              <TouchableOpacity onPress={() => Linking.openURL('https://225woyo.com/privacy').catch(() => {})} accessibilityRole="link">
+                <Text style={s.consentLink}>Politique de confidentialité</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[s.submitBtn, s.consentBtn]} onPress={agree} accessibilityRole="button">
+                <Text style={s.submitBtnText}>J'accepte</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={s.consentAlt} onPress={() => setMode('ticket')} accessibilityRole="button">
+                <Text style={s.consentAltText}>Non, écrire à l'équipe Woyo</Text>
+              </TouchableOpacity>
+            </ScrollView>
+          ) : mode === 'chat' ? (
             <KeyboardAvoidingView style={s.flex} behavior="padding" keyboardVerticalOffset={insets.top}>
               <FlatList
                 ref={listRef}
@@ -203,6 +240,15 @@ const s = StyleSheet.create({
   bubbleText:          { fontSize: 14, lineHeight: 21 },
   bubbleTextUser:      { color: '#fff' },
   bubbleTextAssistant: { color: T.text },
+
+  consent:        { flexGrow: 1, justifyContent: 'center', padding: 24, gap: 14 },
+  consentIcon:    { alignSelf: 'center', width: 60, height: 60, borderRadius: 30, backgroundColor: T.tealDim, alignItems: 'center', justifyContent: 'center' },
+  consentTitle:   { color: T.text, fontSize: 20, fontWeight: T.bold, textAlign: 'center' },
+  consentText:    { color: T.sub, fontSize: 15, lineHeight: 22 },
+  consentLink:    { color: T.teal, fontSize: 15, fontWeight: T.semi, textDecorationLine: 'underline', paddingVertical: 6 },
+  consentBtn:     { minHeight: 50 },
+  consentAlt:     { alignItems: 'center', justifyContent: 'center', minHeight: 48 },
+  consentAltText: { color: T.sub, fontSize: 15, fontWeight: T.semi },
 
   typingRow: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 20, paddingBottom: 10 },
   typingDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: T.muted },
