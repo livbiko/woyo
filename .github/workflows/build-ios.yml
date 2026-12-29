@@ -75,6 +75,9 @@ jobs:
         env:
           APP_TOKEN: ${{ matrix.variant == 'driver' && secrets.WOYO_DRIVER_APP_TOKEN || secrets.WOYO_APP_TOKEN }}
           PROFILE: ${{ matrix.profile }}
+          # Lets App Review sign in to the demo account without an emailed code.
+          REVIEW_KEY: ${{ matrix.variant == 'passenger' && secrets.WOYO_REVIEW_DEVICE_TOKEN || '' }}
+          NEEDS_REVIEW_KEY: ${{ matrix.variant == 'passenger' && github.event.inputs.submit == 'true' }}
         run: |
           node <<'JS'
           const fs = require('fs');
@@ -83,6 +86,9 @@ jobs:
           const eas = JSON.parse(fs.readFileSync('eas.json', 'utf8'));
           const env = eas.build[process.env.PROFILE].env;
           env.EXPO_PUBLIC_APP_TOKEN = token;
+          const reviewKey = (process.env.REVIEW_KEY || '').trim();
+          if (!reviewKey && process.env.NEEDS_REVIEW_KEY === 'true') throw new Error('The secret WOYO_REVIEW_DEVICE_TOKEN is missing: App Review could not sign in');
+          if (reviewKey) env.EXPO_PUBLIC_REVIEW_DEVICE_TOKEN = reviewKey;
           fs.writeFileSync('eas.json', JSON.stringify(eas, null, 2) + '\n');
           fetch(`${env.EXPO_PUBLIC_API_URL}/api/app/version`, { headers: { 'x-app-token': token } })
             .then((r) => {
