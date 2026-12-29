@@ -1,25 +1,39 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, View } from 'react-native';
 
-export function useKeyboardOpen() {
-  const [open, setOpen] = useState(false);
+// The keypad's frame, or undefined while it is closed. It can already be open when
+// a page appears (typing an email, then the code), and no event tells that page.
+function useKeyboardFrame() {
+  const [frame, setFrame] = useState(() => (Keyboard.isVisible() ? Keyboard.metrics() : undefined));
   useEffect(() => {
     const subs = [
-      Keyboard.addListener('keyboardDidShow', () => setOpen(true)),
-      Keyboard.addListener('keyboardDidHide', () => setOpen(false)),
+      Keyboard.addListener('keyboardDidShow', (e) => setFrame(e.endCoordinates)),
+      Keyboard.addListener('keyboardDidHide', () => setFrame(undefined)),
     ];
     return () => subs.forEach((s) => s.remove());
   }, []);
-  return open;
+  return frame;
 }
 
-// Keeps the page above the keypad. Android pages now go behind it, like on iPhone.
-// Android also reports a leftover height once it is closed, so only adjust while it is open.
-export default function AboveKeyboard({ children }: { children: ReactNode }) {
-  const open = useKeyboardOpen();
+export const useKeyboardOpen = () => !!useKeyboardFrame();
+
+// Android pages now go behind the keypad, like on iPhone.
+function AndroidAboveKeyboard({ children }: { children: ReactNode }) {
+  const keyboard = useKeyboardFrame();
+  const [bottom, setBottom] = useState(0);
+  const covered = keyboard ? Math.max(0, bottom - keyboard.screenY) : 0;
   return (
-    <KeyboardAvoidingView behavior="padding" enabled={Platform.OS === 'ios' || open} style={{ flex: 1 }}>
+    <View
+      style={{ flex: 1, paddingBottom: covered }}
+      onLayout={({ nativeEvent: { layout } }) => setBottom(layout.y + layout.height)}
+    >
       {children}
-    </KeyboardAvoidingView>
+    </View>
   );
+}
+
+// Keeps the page above the keypad.
+export default function AboveKeyboard({ children }: { children: ReactNode }) {
+  if (Platform.OS === 'android') return <AndroidAboveKeyboard>{children}</AndroidAboveKeyboard>;
+  return <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>{children}</KeyboardAvoidingView>;
 }
