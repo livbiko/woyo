@@ -80,7 +80,7 @@ jobs:
       - name: Open the app three times on iOS 27
         timeout-minutes: 20
         run: |
-          RUNTIME=$(xcrun simctl list runtimes available | grep -oE 'com.apple.CoreSimulator.SimRuntime.iOS-27-[0-9-]+' | tail -1)
+          RUNTIME=$(xcrun simctl list runtimes -j | jq -r '[.runtimes[] | select(.isAvailable and (.identifier | contains("iOS-27"))) | .identifier] | last')
           UDID=$(xcrun simctl create check 'iPhone 17 Pro' "$RUNTIME"); echo "$RUNTIME"
           xcrun simctl bootstatus "$UDID" -b > /dev/null
           xcrun simctl install "$UDID" "$APP"
