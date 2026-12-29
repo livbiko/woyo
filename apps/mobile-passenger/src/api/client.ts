@@ -7,7 +7,8 @@ const        APP_TOKEN = process.env.EXPO_PUBLIC_APP_TOKEN ?? '';
 const client = axios.create({
   baseURL: `${API_URL}/api`,
   timeout: 15000,
-  headers: APP_TOKEN ? { 'x-app-token': APP_TOKEN } : {},
+  // Tekeche and Woyo share the server: the name lets it send a passenger back here after paying.
+  headers: { 'x-app-name': 'woyo', ...(APP_TOKEN && { 'x-app-token': APP_TOKEN }) },
 });
 
 client.interceptors.request.use(async (config) => {
