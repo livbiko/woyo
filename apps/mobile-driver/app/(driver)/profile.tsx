@@ -20,7 +20,7 @@ interface DocRecord {
 
 const CONTACT_COLORS = [T.teal, T.success, '#7C3AED'];
 
-const PRIVACY_URL = 'https://tekeche.com/privacy';
+const PRIVACY_URL = 'https://225woyo.com/privacy';
 const DELETE_ACCOUNT_URL = 'https://225woyo.com/delete-account';
 
 const KYC_CONFIG: Record<string, { label: string; color: string; bg: string; icon: keyof typeof Ionicons.glyphMap }> = {
