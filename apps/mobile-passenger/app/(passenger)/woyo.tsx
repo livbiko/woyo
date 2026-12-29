@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
-  ActivityIndicator, Alert, Keyboard, ScrollView,
+  ActivityIndicator, Alert, Image, Keyboard, ScrollView,
   StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { SafeAreaView } from '../../src/components/SafeArea';
@@ -60,8 +60,10 @@ const reverseGeocode = async (lat: number, lng: number): Promise<string> => {
   return (json.status === 'OK' && json.results.length) ? json.results[0].formatted_address : 'Ma position';
 };
 
-export default function WoyoScreen() {
+// The app's home page. `onTrack` opens the ride once a driver is found.
+export default function WoyoScreen({ firstName, destination, onTrack }: { firstName?: string; destination?: string; onTrack?: () => void }) {
   const router = useRouter();
+  const tripId = useRef<string | null>(null);
   const { socket } = useSocket();
   const { localiteId: preLocaliteId, fare: preFare } = useLocalSearchParams<{ localiteId?: string; fare?: string }>();
 
@@ -112,6 +114,9 @@ export default function WoyoScreen() {
     })();
     loadLocalites();
   }, []);
+
+  // "Book again" in the history brings the destination here.
+  useEffect(() => { if (destination) handleDropoffChange(destination); }, [destination]);
 
   useEffect(() => {
     if (!socket) return;
@@ -190,7 +195,7 @@ export default function WoyoScreen() {
   const handleSelectPickup = async (s: PlaceSuggestion) => {
     setPickupEditing(false);
     setPickupSuggestions([]);
-    setPickupAddress(s.mainText);
+    setPickupAddress(s.description); // the city in it gives the zone and its price
     setPickupInput('');
     Keyboard.dismiss();
     try { setPickupCoords(await getPlaceCoords(s.placeId)); } catch {}
@@ -231,6 +236,7 @@ export default function WoyoScreen() {
         setPhase('joined');
         setBooking(false);
       } else {
+        tripId.current = data.trip?._id ?? null;
         setSearchFare(data.fare ?? effectiveFare);
         setPhase('searching');
         setBooking(false);
@@ -242,6 +248,16 @@ export default function WoyoScreen() {
       } else {
         Alert.alert('Erreur', err.message ?? 'Une erreur est survenue.');
       }
+    }
+  };
+
+  const handleCancel = async () => {
+    try {
+      if (tripId.current) await client.post(`/rides/${tripId.current}/cancel`, { reason: 'Annulé par le passager' });
+      tripId.current = null;
+      handleReset();
+    } catch (err: any) {
+      Alert.alert('Erreur', err.message ?? 'Impossible d\'annuler la course.');
     }
   };
 
@@ -260,7 +276,7 @@ export default function WoyoScreen() {
           <ActivityIndicator color={T.teal} size="large" />
           <Text style={s.stateTitle}>Recherche d'un chauffeur Woyo…</Text>
           <Text style={s.stateSub}>Tarif fixe : {searchFare} FCFA / passager</Text>
-          <TouchableOpacity style={s.secondaryBtn} onPress={handleReset}>
+          <TouchableOpacity style={s.secondaryBtn} onPress={handleCancel}>
             <Text style={s.secondaryBtnText}>Annuler</Text>
           </TouchableOpacity>
         </View>
@@ -278,7 +294,7 @@ export default function WoyoScreen() {
           <TouchableOpacity style={s.primaryBtn} onPress={handleReset}>
             <Text style={s.primaryBtnText}>Réessayer</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={s.secondaryBtn} onPress={() => router.back()}>
+          <TouchableOpacity style={s.secondaryBtn} onPress={handleReset}>
             <Text style={s.secondaryBtnText}>Retour</Text>
           </TouchableOpacity>
         </View>
@@ -305,7 +321,7 @@ export default function WoyoScreen() {
           )}
           {d && <Text style={s.fareConfirmed}>{d.fare} FCFA / passager</Text>}
           <Text style={s.stateSub}>Votre chauffeur arrive. Soyez prêt à votre point de départ.</Text>
-          <TouchableOpacity style={s.primaryBtn} onPress={() => router.replace('/(passenger)/')}>
+          <TouchableOpacity style={s.primaryBtn} onPress={() => (onTrack ? onTrack() : router.replace('/(passenger)/'))}>
             <Text style={s.primaryBtnText}>Suivre ma course</Text>
           </TouchableOpacity>
         </View>
@@ -317,10 +333,11 @@ export default function WoyoScreen() {
     <SafeAreaView style={s.flex}>
       {/* Header */}
       <View style={s.header}>
-        <TouchableOpacity onPress={() => router.back()} style={s.backBtn}>
-          <Ionicons name="arrow-back" size={22} color={T.text} />
-        </TouchableOpacity>
-        <Text style={s.headerTitle}>Woyo — Course partagée</Text>
+        <Image source={require('../../assets/woyo-logo-red.png')} style={s.logo} />
+        <View style={s.flexText}>
+          <Text style={s.headerTitle}>{firstName ? `Bonjour, ${firstName} !` : 'Woyo'}</Text>
+          <Text style={s.headerSub}>Course partagée à prix fixe</Text>
+        </View>
       </View>
 
       <ScrollView style={s.flex} contentContainerStyle={s.scrollContent} keyboardShouldPersistTaps="handled">
@@ -481,7 +498,9 @@ const s = StyleSheet.create({
   scrollContent: { padding: 16, paddingBottom: 40 },
 
   header: { flexDirection: 'row', alignItems: 'center', padding: 16, paddingBottom: 12, borderBottomWidth: 1, borderBottomColor: T.border },
-  backBtn: { marginRight: 12, padding: 2 },
+  logo: { width: 44, height: 44, borderRadius: 11, marginRight: 12 },
+  flexText: { flex: 1 },
+  headerSub: { fontSize: 13, color: T.sub, marginTop: 2 },
   headerTitle: { fontSize: 17, fontWeight: T.semi, color: T.text },
 
   fareBadge: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', backgroundColor: T.teal + '14', borderRadius: T.r12, padding: 12, marginBottom: 16, borderWidth: 1, borderColor: T.teal + '30' },
