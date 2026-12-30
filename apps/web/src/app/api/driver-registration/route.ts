@@ -1,125 +1,90 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { readApplication, VEHICLES } from '@/lib/driverApplication';
 
-// Lead-capture only -- no KYC document upload here (license/registration
-// photos, background check) by design. That happens later inside the real
-// Woyo app once a candidate has the app installed, matching how the
-// existing driver.controller.js's uploadKycDocument/submitKyc flow already
-// works for authenticated drivers -- this form is just step zero: capture
-// interest and contact details so a human can follow up.
-interface RegistrationPayload {
-  name: string;
-  phone: string;
-  email?: string;
-  city: string;
-  vehicleType: string;
-  hasLicense: boolean;
-  acceptsTerms?: boolean;
-  message?: string;
+// Contact details only. The driver's documents are asked for later, in the
+// Woyo Chauffeur app.
+
+// Counted per phone number and in total, not per internet address: a mobile
+// operator shares one address between many customers. In memory, so each copy
+// of the website counts alone and a restart starts again from zero.
+const HOUR = 60 * 60 * 1000;
+const PER_PHONE_AND_HOUR = 3;
+const TOTAL_PER_HOUR = 100;
+const counters = new Map<string, { count: number; resetAt: number }>();
+
+const isFull = (name: string, max: number) => (counters.get(name)?.count ?? 0) >= max;
+
+function count(name: string) {
+  const counter = counters.get(name) ?? { count: 0, resetAt: Date.now() + HOUR };
+  counter.count += 1;
+  counters.set(name, counter);
 }
 
-function isValidPayload(body: unknown): body is RegistrationPayload {
-  if (!body || typeof body !== 'object') return false;
-  const b = body as Record<string, unknown>;
-  return (
-    typeof b.name === 'string' &&
-    b.name.trim().length >= 2 &&
-    typeof b.phone === 'string' &&
-    b.phone.trim().length >= 8 &&
-    typeof b.city === 'string' &&
-    b.city.trim().length >= 2 &&
-    typeof b.vehicleType === 'string' &&
-    b.vehicleType.trim().length >= 2 &&
-    typeof b.hasLicense === 'boolean' &&
-    // Optional so that a page opened before this field existed can still be sent.
-    (b.acceptsTerms === undefined || typeof b.acceptsTerms === 'boolean') &&
-    (b.email === undefined || typeof b.email === 'string') &&
-    (b.message === undefined || typeof b.message === 'string')
-  );
-}
-
-// Simple in-memory rate limit per pod -- good enough for a low-traffic lead
-// form; not meant to survive restarts or coordinate across replicas.
-const submissionLog = new Map<string, number[]>();
-const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX = 3;
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now();
-  const timestamps = (submissionLog.get(ip) ?? []).filter((t) => now - t < RATE_LIMIT_WINDOW_MS);
-  timestamps.push(now);
-  submissionLog.set(ip, timestamps);
-  return timestamps.length > RATE_LIMIT_MAX;
-}
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
-  if (isRateLimited(ip)) {
-    return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
-  }
-
   let body: unknown;
   try {
     body = await req.json();
   } catch {
-    return NextResponse.json({ error: 'Invalid request body' }, { status: 400 });
+    return NextResponse.json({ error: 'invalid' }, { status: 400 });
   }
 
-  if (!isValidPayload(body)) {
-    return NextResponse.json({ error: 'Missing or invalid fields' }, { status: 400 });
-  }
+  const result = readApplication(body);
+  if ('error' in result) return NextResponse.json({ error: result.error }, { status: 400 });
+  const a = result.data;
 
   const apiKey = process.env.BREVO_API_KEY;
   const notifyEmail = process.env.DRIVER_NOTIFICATION_EMAIL;
   const fromEmail = process.env.NOTIFICATION_FROM_EMAIL;
-
   if (!apiKey || !notifyEmail || !fromEmail) {
-    // Misconfiguration, not a user error -- log server-side, don't leak
-    // internals to the client.
     console.error('driver-registration: missing BREVO_API_KEY / DRIVER_NOTIFICATION_EMAIL / NOTIFICATION_FROM_EMAIL');
-    return NextResponse.json({ error: 'Registration is temporarily unavailable' }, { status: 503 });
+    return NextResponse.json({ error: 'failed' }, { status: 503 });
   }
 
-  const escapeHtml = (s: string) =>
-    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const now = Date.now();
+  for (const [key, counter] of counters) if (counter.resetAt <= now) counters.delete(key);
+  if (isFull(a.phone, PER_PHONE_AND_HOUR)) return NextResponse.json({ error: 'tooMany' }, { status: 429 });
+  if (isFull('total', TOTAL_PER_HOUR)) return NextResponse.json({ error: 'busy' }, { status: 429 });
+  // Refused applications are not counted: repeating one number cannot use up the total.
+  count(a.phone);
+  count('total');
 
-  const htmlContent = `
-    <h2>Nouvelle candidature chauffeur Woyo</h2>
-    <p><strong>Nom :</strong> ${escapeHtml(body.name)}</p>
-    <p><strong>Téléphone :</strong> ${escapeHtml(body.phone)}</p>
-    <p><strong>Email :</strong> ${body.email ? escapeHtml(body.email) : 'Non fourni'}</p>
-    <p><strong>Ville :</strong> ${escapeHtml(body.city)}</p>
-    <p><strong>Véhicule :</strong> ${escapeHtml(body.vehicleType)}</p>
-    <p><strong>Permis de conduire valide :</strong> ${body.hasLicense ? 'Oui' : 'Non'}</p>
-    <p><strong>Conditions et confidentialité acceptées :</strong> ${body.acceptsTerms ? 'Oui' : 'Non'}</p>
-    ${body.message ? `<p><strong>Message :</strong> ${escapeHtml(body.message)}</p>` : ''}
-  `;
+  const name = `${a.firstName} ${a.lastName}`;
+  const rows = [
+    ['Nom', name],
+    ['Téléphone', a.phone],
+    ['Email', a.email || '—'],
+    ['Commune', a.commune],
+    ['Véhicule', VEHICLES[a.vehicleType]],
+    ['Modèle', a.vehicleModel || '—'],
+    ['Conditions et confidentialité', 'Acceptées'],
+    ['Reçue le', new Date().toLocaleString('fr-FR', { timeZone: 'Africa/Abidjan' })],
+  ];
 
   try {
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
-      headers: {
-        'api-key': apiKey,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
+      headers: { 'api-key': apiKey, 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({
-        sender: { email: fromEmail, name: 'Woyo — Candidatures chauffeur' },
+        sender: { email: fromEmail, name: 'Woyo Candidatures' },
         to: [{ email: notifyEmail }],
-        replyTo: body.email ? { email: body.email, name: body.name } : undefined,
-        subject: `Nouvelle candidature chauffeur — ${body.name}`,
-        htmlContent,
+        replyTo: a.email ? { email: a.email, name } : undefined,
+        subject: `Nouvelle candidature chauffeur : ${name}`,
+        htmlContent: `<h2>Nouvelle candidature chauffeur Woyo</h2><table cellpadding="6">${rows
+          .map(([label, value]) => `<tr><td><b>${label}</b></td><td>${escapeHtml(value)}</td></tr>`)
+          .join('')}</table>`,
       }),
     });
-
     if (!res.ok) {
-      const errText = await res.text().catch(() => '');
-      console.error('driver-registration: Brevo send failed', res.status, errText);
-      return NextResponse.json({ error: 'Could not submit registration' }, { status: 502 });
+      console.error('driver-registration: Brevo send failed', res.status, await res.text().catch(() => ''));
+      return NextResponse.json({ error: 'failed' }, { status: 502 });
     }
   } catch (err) {
     console.error('driver-registration: Brevo request threw', err);
-    return NextResponse.json({ error: 'Could not submit registration' }, { status: 502 });
+    return NextResponse.json({ error: 'failed' }, { status: 502 });
   }
 
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true }, { status: 201 });
 }
