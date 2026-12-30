@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Alert, Image, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import Button from '../../src/components/Button';
 import client from '../../src/api/client';
 import { safeError } from '../../src/utils/errorMessage';
@@ -64,11 +65,7 @@ export default function PhoneScreen() {
 
           {/* Branding */}
           <View style={styles.brandRow}>
-            <View style={styles.logoRing}>
-              <View style={styles.logoCircle}>
-                <Text style={styles.logoLetter}>W</Text>
-              </View>
-            </View>
+            <Image source={require('../../assets/woyo-logo-red.png')} style={styles.logo} />
             <View>
               <Text style={styles.appName}>Woyo</Text>
               <Text style={styles.appTagline}>Mobilité en Côte d'Ivoire</Text>
@@ -141,9 +138,7 @@ const styles = StyleSheet.create({
   inner:          { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 40 },
 
   brandRow:       { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 32 },
-  logoRing:       { width: 60, height: 60, borderRadius: 30, borderWidth: 2, borderColor: T.tealBorder, alignItems: 'center', justifyContent: 'center' },
-  logoCircle:     { width: 50, height: 50, borderRadius: 25, backgroundColor: T.teal, alignItems: 'center', justifyContent: 'center', shadowColor: T.teal, shadowOpacity: 0.45, shadowRadius: 14, elevation: 10 },
-  logoLetter:     { color: '#FFFFFF', fontSize: 22, fontWeight: T.xbold },
+  logo:           { width: 58, height: 58, borderRadius: 14 },
   appName:        { color: T.text, fontSize: 19, fontWeight: T.xbold },
   appNameAccent:  { color: T.teal, fontWeight: T.xbold },
   appTagline:     { color: T.accent, fontSize: 12, fontWeight: T.semi, marginTop: 2 },

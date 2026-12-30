@@ -117,7 +117,7 @@ function RootLayout() {
   return (
     <ConvexProvider client={convex}>
       <AuthProvider>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <RootRedirect />
         <OTAUpdater />
         <InAppUpdater />

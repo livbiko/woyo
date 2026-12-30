@@ -15,7 +15,12 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    # Apple requires the iOS 27 SDK for uploads from April 2027: xcode-27 has it, macos-26 does not.
+    # Builds on GitHub's Mac, not in Expo's cloud, whose monthly iOS
+    # allowance is small. The skipped variant stays on Linux. The built app is not
+    # kept as an artifact: this repository is public, so anyone could download it.
+    runs-on: ${{ (github.event.inputs.variant == 'both' || github.event.inputs.variant == matrix.variant) && 'xcode-27' || 'ubuntu-latest' }}
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -47,12 +52,12 @@ jobs:
         if: steps.skip.outputs.result != 'true'
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
           cache-dependency-path: ${{ matrix.working-directory }}/package-lock.json
 
       - name: Install EAS CLI
-        if: steps.skip.outputs.result != 'true'
+        if: steps.skip.outputs.result != 'true' && matrix.variant == 'passenger'
         run: npm install -g eas-cli
 
       - name: Install dependencies
@@ -60,29 +65,105 @@ jobs:
         working-directory: ${{ matrix.working-directory }}
         run: npm ci
 
-      - name: Build ${{ matrix.variant }} iOS app (EAS cloud)
+      # eas.json holds "$WOYO_APP_TOKEN" as text and EAS does not expand it.
+      # Sign-in and signed-in requests do not need this key, so a key the API
+      # refuses is only a warning.
+      - name: Put the API access key in eas.json
         if: steps.skip.outputs.result != 'true'
         working-directory: ${{ matrix.working-directory }}
         env:
+          APP_TOKEN: ${{ matrix.variant == 'driver' && secrets.WOYO_DRIVER_APP_TOKEN || secrets.WOYO_APP_TOKEN }}
+          PROFILE: ${{ matrix.profile }}
+          # Lets App Review sign in to the demo account without an emailed code.
+          REVIEW_KEY: ${{ matrix.variant == 'driver' && secrets.WOYO_DRIVER_REVIEW_DEVICE_TOKEN || secrets.WOYO_REVIEW_DEVICE_TOKEN }}
+          NEEDS_REVIEW_KEY: ${{ github.event.inputs.submit == 'true' }}
+        run: |
+          node <<'JS'
+          const fs = require('fs');
+          const token = (process.env.APP_TOKEN || '').trim();
+          if (!token || token.startsWith('$')) throw new Error('The API access key secret is missing');
+          const eas = JSON.parse(fs.readFileSync('eas.json', 'utf8'));
+          const env = eas.build[process.env.PROFILE].env;
+          env.EXPO_PUBLIC_APP_TOKEN = token;
+          const reviewKey = (process.env.REVIEW_KEY || '').trim();
+          if (!reviewKey && process.env.NEEDS_REVIEW_KEY === 'true') throw new Error('The review key secret is missing: App Review could not sign in');
+          if (reviewKey) env.EXPO_PUBLIC_REVIEW_DEVICE_TOKEN = reviewKey;
+          fs.writeFileSync('eas.json', JSON.stringify(eas, null, 2) + '\n');
+          fetch(`${env.EXPO_PUBLIC_API_URL}/api/app/version`, { headers: { 'x-app-token': token } })
+            .then((r) => {
+              console.log(`API answered ${r.status}`);
+              if (r.status === 403) console.log('::warning::The API refused this access key: it differs from the one on the server');
+            })
+            .catch((e) => console.log(`API check skipped: ${e.message}`));
+          JS
+
+      # App Review signs in to a demo driver without an emailed code. Stop before the
+      # build if that sign-in does not work. Prints no key and no account detail.
+      - name: Check the App Review sign-in (driver)
+        if: steps.skip.outputs.result != 'true' && matrix.variant == 'driver' && github.event.inputs.submit == 'true'
+        env:
+          REVIEW_KEY: ${{ secrets.WOYO_DRIVER_REVIEW_DEVICE_TOKEN }}
+        run: |
+          node <<'JS'
+          const key = (process.env.REVIEW_KEY || '').trim();
+          if (!key) throw new Error('The App Review key secret is missing');
+          fetch('https://api.tekeche.com/api/auth/device-login', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deviceToken: key }),
+          }).then(async (res) => {
+            const body = await res.json().catch(() => ({}));
+            if (!res.ok || body.role !== 'driver') { console.log(`::error::The demo sign-in failed (${res.status})`); process.exit(1); }
+            console.log('Demo driver sign-in: ok');
+          });
+          JS
+
+      # The driver app is built and signed with Xcode alone, without an Expo account.
+      - name: Check the App Store Connect key (driver)
+        if: steps.skip.outputs.result != 'true' && matrix.variant == 'driver'
+        env:
+          WOYO_DRIVER_ASC_API_KEY: ${{ secrets.WOYO_DRIVER_ASC_API_KEY }}
+          BUNDLE_ID: com.woyo.driver.app
+        run: |
+          umask 077
+          printf '%s\n' "$WOYO_DRIVER_ASC_API_KEY" > "$RUNNER_TEMP/asc-api-key.p8"
+          node -e '
+            const s = require("./apps/mobile-driver/eas.json").submit["production-ios"].ios;
+            console.log(`ASC_KEY_ID=${s.ascApiKeyId}\nASC_ISSUER_ID=${s.ascApiKeyIssuerId}\nTEAM_ID=${s.appleTeamId}\nASC_KEY_PATH=${process.env.RUNNER_TEMP}/asc-api-key.p8`);
+          ' > "$RUNNER_TEMP/asc.env"
+          cat "$RUNNER_TEMP/asc.env" >> "$GITHUB_ENV"
+          set -a; . "$RUNNER_TEMP/asc.env"; set +a
+          node scripts/check-asc-key.js
+
+      - name: Build, sign and upload with Xcode (driver)
+        if: steps.skip.outputs.result != 'true' && matrix.variant == 'driver'
+        working-directory: ${{ matrix.working-directory }}
+        env:
+          PROFILE: ${{ matrix.profile }}
+          BUNDLE_ID: com.woyo.driver.app
+          BUILD_NUMBER: ${{ github.run_number }}
+          SUBMIT: ${{ github.event.inputs.submit }}
+          LANG: en_US.UTF-8
+        run: ../../scripts/build-ios.sh
+
+      - name: Clean up the App Store Connect key (driver)
+        if: always() && steps.skip.outputs.result != 'true' && matrix.variant == 'driver'
+        run: rm -f "$RUNNER_TEMP/asc-api-key.p8"
+
+      - name: Build ${{ matrix.variant }} iOS app (local build, bypasses EAS cloud quota)
+        if: steps.skip.outputs.result != 'true' && matrix.variant == 'passenger'
+        working-directory: ${{ matrix.working-directory }}
+        env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-          WOYO_APP_TOKEN: ${{ secrets.WOYO_APP_TOKEN }}
-          WOYO_DRIVER_APP_TOKEN: ${{ secrets.WOYO_DRIVER_APP_TOKEN }}
+          LANG: en_US.UTF-8
         run: |
           eas build \
             --platform ios \
             --profile ${{ matrix.profile }} \
+            --local \
             --non-interactive \
-            --wait
-
-      - name: Write App Store Connect API key (driver)
-        if: steps.skip.outputs.result != 'true' && github.event.inputs.submit == 'true' && matrix.variant == 'driver'
-        working-directory: ${{ matrix.working-directory }}
-        env:
-          WOYO_DRIVER_ASC_API_KEY: ${{ secrets.WOYO_DRIVER_ASC_API_KEY }}
-        run: echo "$WOYO_DRIVER_ASC_API_KEY" > asc-api-key.p8
+            --output ./build.ipa
 
       - name: Submit to TestFlight
-        if: steps.skip.outputs.result != 'true' && github.event.inputs.submit == 'true'
+        if: steps.skip.outputs.result != 'true' && github.event.inputs.submit == 'true' && matrix.variant == 'passenger'
         working-directory: ${{ matrix.working-directory }}
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -90,10 +171,5 @@ jobs:
           eas submit \
             --platform ios \
             --profile ${{ matrix.profile }} \
-            --latest \
+            --path ./build.ipa \
             --non-interactive
-
-      - name: Clean up App Store Connect API key (driver)
-        if: always() && matrix.variant == 'driver'
-        working-directory: ${{ matrix.working-directory }}
-        run: rm -f asc-api-key.p8

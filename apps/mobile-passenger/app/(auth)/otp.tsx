@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useRef, useState } from 'react';
-import { Alert, SafeAreaView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ComponentRef, useRef, useState } from 'react';
+import { Alert, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import Button from '../../src/components/Button';
@@ -22,7 +23,7 @@ export default function OTPScreen() {
   const { signIn, deviceToken } = useAuth();
   const [digits, setDigits] = useState<string[]>(Array(CODE_LENGTH).fill(''));
   const [loading, setLoading] = useState(false);
-  const refs = useRef<(TextInput | null)[]>([]);
+  const refs = useRef<(ComponentRef<typeof TextInput> | null)[]>([]);
 
   const code = digits.join('');
   const sentByEmail = channel === 'email';

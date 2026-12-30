@@ -1,12 +1,13 @@
 ﻿import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import {
-  ActivityIndicator, Alert, Animated, Dimensions, Keyboard, Linking, Modal, SafeAreaView, ScrollView,
+  ActivityIndicator, Alert, Animated, AppState, Dimensions, Keyboard, Linking, Modal, ScrollView,
   Share, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
 import MapView, { Marker, Polyline } from 'react-native-maps';
-import * as Location from 'expo-location';
+import { currentPosition } from '../../src/lib/currentPosition';
 import { useQuery } from 'convex/react';
 import Button from '../../src/components/Button';
 import RatingModal from '../../src/components/RatingModal';
@@ -14,11 +15,15 @@ import TripChat from '../../src/components/TripChat';
 import SupportChat from '../../src/components/SupportChat';
 import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
+import { usePaymentMethods, type PaymentMethod } from '../../src/hooks/usePaymentMethods';
 import { useAuth } from '../../src/context/AuthContext';
 import { api } from '../../convex/_generated/api';
 import { T } from '../../src/theme';
+import WoyoScreen from './woyo';
 
 const { width: SCREEN_W, height: SCREEN_H } = Dimensions.get('window');
+
+const OPERATORS: Record<string, string> = { orange_money: 'Orange Money', wave: 'Wave', mtn_momo: 'MTN MoMo' };
 
 const VEHICLE_TYPES: { id: string; emoji: string; label: string; desc: string }[] = [
   { id: 'moto',     emoji: '🏍️', label: 'Moto',     desc: 'Rapide & éco' },
@@ -30,7 +35,7 @@ const VEHICLE_TYPES: { id: string; emoji: string; label: string; desc: string }[
 const VEHICLE_DISPLAY = [
   { emoji: '🏍️', label: 'Moto',     bg: '#7C3AED' },
   { emoji: '🚗',  label: 'Standard', bg: '#22C55E' },
-  { emoji: '🚙',  label: 'Comfort',  bg: '#E8701A' },
+  { emoji: '🚙',  label: 'Comfort',  bg: '#1F1F1F' },
   { emoji: '🚐',  label: 'XL',       bg: '#059669' },
 ];
 
@@ -44,20 +49,13 @@ const SERVICES = [
 
 interface Estimate { fare: number; distanceKm: number; durationMin: number; surgeMultiplier: number; }
 interface NearbyDriver { _id: string; vehicleType: string; lat: number; lng: number; }
-interface ActiveTrip { _id: string; status: string; vehicleType?: string; driver?: { _id: string; name: string; phone: string; vehiclePlate: string; rating: number; }; estimatedFare: number; dropoff?: { address?: string; coordinates?: { lat: number; lng: number } }; estimatedDistance?: number; }
+interface ActiveTrip { _id: string; status: string; serviceType?: string; joined?: boolean; vehicleType?: string; driver?: { _id: string; name: string; phone: string; vehiclePlate: string; rating: number; }; estimatedFare: number; dropoff?: { address?: string; coordinates?: { lat: number; lng: number } }; estimatedDistance?: number; }
 interface SavedAddress { _id: string; label: string; address: string; lat: number; lng: number; }
 interface TripReceipt { tripId: string; finalFare: number; driverName?: string; vehiclePlate?: string; distanceKm?: number; dropoffAddress?: string; }
 interface LatLng { lat: number; lng: number; }
 interface PlaceSuggestion { placeId: string; description: string; mainText: string; secondaryText: string; }
 
 const GOOGLE_MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
-
-// Outside Abidjan, lead with the Woyo shared-ride flow instead of the
-// full services grid. Abidjan stays on this screen unchanged (full
-// catalog), matching the plan's region split. Reuses the same
-// locality-matching approach as woyo.tsx (split the reverse-geocoded
-// address into components, match against known localites) rather than
-// duplicating booking/fare logic.
 
 const decodePolyline = (encoded: string): { latitude: number; longitude: number }[] => {
   const pts: { latitude: number; longitude: number }[] = [];
@@ -138,6 +136,8 @@ export default function HomeScreen() {
 
   const [activeTrip, setActiveTrip]       = useState<ActiveTrip | null>(null);
   const [searching, setSearching]         = useState(false);
+  const searchingRef                      = useRef(false); // the booking page shows its own message
+  searchingRef.current = searching;
   const [booking, setBooking]             = useState(false);
   const [chatOpen, setChatOpen]           = useState(false);
   const [editingDest, setEditingDest]     = useState(false);
@@ -150,9 +150,11 @@ export default function HomeScreen() {
   const [completedTripId, setCompletedTripId] = useState<string | null>(null);
   const [receipt, setReceipt]             = useState<TripReceipt | null>(null);
   const [routeCoords, setRouteCoords]     = useState<{ latitude: number; longitude: number }[]>([]);
-  const [paymentMethod, setPaymentMethod] = useState<'cash' | 'wallet' | 'orange_money' | 'wave' | 'mtn_momo'>('wallet');
+  const { canUse, balance: walletBalance } = usePaymentMethods();
+  const [chosenMethod, setPaymentMethod]  = useState<PaymentMethod>('cash');
+  const paymentMethod = canUse(chosenMethod) ? chosenMethod : 'cash';
   const [pendingPayment, setPendingPayment] = useState<{ tripId: string; method: string; amount: number; paymentUrl: string | null } | null>(null);
-  const [walletBalance, setWalletBalance] = useState<number | null>(null);
+  const paidTripId = useRef<string | null>(null);
   const [promoCode, setPromoCode]         = useState('');
   const [promoResult, setPromoResult]     = useState<{ discount: number; finalFare: number; code: string } | null>(null);
   const [promoLoading, setPromoLoading]   = useState(false);
@@ -221,7 +223,8 @@ export default function HomeScreen() {
     if (openSearch === '1') setSearchActive(true);
   }, [openSearch]);
 
-  const phase = (activeTrip || searching) ? 'trip' : dropoffCoords && Object.keys(estimates).length > 0 ? 'booking' : 'search';
+  // The payment reminder, the receipt and the rating are drawn on the trip page: it stays until they are closed.
+  const phase = (activeTrip || searching || pendingPayment || receipt || completedTripId) ? 'trip' : dropoffCoords && Object.keys(estimates).length > 0 ? 'booking' : 'search';
 
   const fetchNearbyDrivers = useCallback(async (lat: number, lng: number) => {
     try {
@@ -251,44 +254,18 @@ export default function HomeScreen() {
 
   useEffect(() => {
     (async () => {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') return;
-      const loc = await Location.getCurrentPositionAsync({});
-      const coords = { latitude: loc.coords.latitude, longitude: loc.coords.longitude };
+      const coords = await currentPosition().catch(() => null);
+      if (!coords) return;
       setLocation(coords);
       reverseGeocode(coords.latitude, coords.longitude).then(setPickupAddress).catch(() => {});
       fetchNearbyDrivers(coords.latitude, coords.longitude);
     })();
     loadActiveTrip();
-    client.get('/wallet/balance').then(({ data }) => setWalletBalance(data.balance)).catch(() => {});
+    // Back from the operator's payment page: events sent meanwhile may have been missed.
+    const foreground = AppState.addEventListener('change', (state) => { if (state === 'active') loadActiveTrip(); });
     client.get('/address').then(({ data }) => setSavedAddresses(data.addresses ?? [])).catch(() => {});
+    return () => foreground.remove();
   }, []);
-
-  // Once we know the user's address, check whether they're in an Abidjan
-  // quartier or elsewhere. Outside Abidjan, send them straight to the Woyo
-  // booking flow instead of this screen's full services grid. Unmatched/
-  // unknown locations fall back to staying here (safer default).
-  useEffect(() => {
-    if (!pickupAddress || pickupAddress === 'Ma position') return;
-    (async () => {
-      try {
-        const { data } = await client.get('/woyo/localites');
-        if (!data.success) return;
-        const addr = pickupAddress.toLowerCase();
-        const components = addr.split(',').map((s: string) => s.trim());
-        let match = null;
-        for (const component of components) {
-          match = data.localites.find((c: any) => component === c.name.toLowerCase());
-          if (match) break;
-        }
-        if (!match) match = data.localites.find((c: any) => addr.includes(c.name.toLowerCase()));
-        // Cities with quartiers (currently only Abidjan) keep the full catalog;
-        // flat cities (e.g. Divo, Gagnoa) go straight to Woyo.
-        const isAbidjan = !!match && Array.isArray(match.quartiers) && match.quartiers.length > 0;
-        if (match && !isAbidjan) router.replace('/(passenger)/woyo');
-      } catch {}
-    })();
-  }, [pickupAddress]);
 
   useEffect(() => {
     if (!socket) return;
@@ -298,7 +275,7 @@ export default function HomeScreen() {
     });
     socket.on('no_driver_found', () => {
       setSearching(false); setActiveTrip(null);
-      Alert.alert('Aucun chauffeur', 'Aucun chauffeur disponible. Réessayez dans quelques minutes.');
+      if (searchingRef.current) Alert.alert('Aucun chauffeur', 'Aucun chauffeur disponible. Réessayez dans quelques minutes.');
     });
     socket.on('trip_status_update', (data: { status: string }) => {
       loadActiveTrip();
@@ -306,16 +283,10 @@ export default function HomeScreen() {
     });
     socket.on('payment_required', (data: { tripId: string; method: string; amount: number; paymentUrl: string | null }) => {
       setPendingPayment(data);
-      const labels: Record<string, string> = { orange_money: 'Orange Money', wave: 'Wave', mtn_momo: 'MTN MoMo' };
-      const label = labels[data.method] ?? data.method;
-      if (data.paymentUrl) {
-        Linking.openURL(data.paymentUrl).catch(() => {});
-        Alert.alert(`Paiement ${label}`, `Complète le paiement de ${data.amount.toLocaleString('fr-CI')} FCFA dans l'application ${label} puis reviens ici.`);
-      } else {
-        Alert.alert(`Confirme ton paiement ${label}`, `Tu vas recevoir une demande de paiement de ${data.amount.toLocaleString('fr-CI')} FCFA sur ton téléphone. Accepte-la pour finaliser la course.`);
-      }
+      if (data.paymentUrl) Linking.openURL(data.paymentUrl).catch(() => {});
     });
     socket.on('payment_confirmed', (data: { tripId: string; amount: number }) => {
+      paidTripId.current = data.tripId;
       setPendingPayment(null);
       setActiveTrip((prev) => {
         const finalFare = data.amount ?? prev?.estimatedFare ?? 0;
@@ -363,7 +334,11 @@ export default function HomeScreen() {
     try {
       const { data } = await client.get('/rides/active');
       setActiveTrip(data.trip);
-      if (data.trip?.status === 'searching') setSearching(true);
+      // A ride still to pay, also after the app was closed. Older servers don't send it.
+      if (data.awaitingPayment !== undefined) {
+        setPendingPayment(data.awaitingPayment?.tripId === paidTripId.current ? null : data.awaitingPayment);
+      }
+      setSearching(data.trip?.status === 'searching');
       if (data.trip?.status === 'in_progress' && location && data.trip.dropoff?.coordinates) {
         fetchRoute(location, data.trip.dropoff.coordinates.lat, data.trip.dropoff.coordinates.lng);
       }
@@ -556,271 +531,7 @@ export default function HomeScreen() {
 
   // ─── SEARCH PHASE ──────────────────────────────────────────────────────────
   if (phase === 'search') {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: T.bg }}>
-        {/* Map — 20% height */}
-        <View style={{ height: SCREEN_H * 0.35 }}>
-          <MapView
-            ref={mapRef}
-            style={StyleSheet.absoluteFill}
-            showsUserLocation
-            userInterfaceStyle="dark"
-            initialRegion={location
-              ? { ...location, latitudeDelta: 0.05, longitudeDelta: 0.05 }
-              : { latitude: 5.3484, longitude: -4.0015, latitudeDelta: 0.1, longitudeDelta: 0.1 }
-            }
-          >
-            {nearbyDrivers.map(d => (
-              <Marker key={String(d._id)} coordinate={{ latitude: d.lat, longitude: d.lng }} anchor={{ x: 0.5, y: 0.5 }} tracksViewChanges={false}>
-                <View style={styles.driverPin}>
-                  <Text style={styles.driverPinEmoji}>{driverPinEmoji(d.vehicleType)}</Text>
-                </View>
-              </Marker>
-            ))}
-          </MapView>
-          <View style={styles.mapFloatHeader} pointerEvents="none">
-            <Text style={styles.floatBrand}>Woyo</Text>
-            {firstName ? <Text style={styles.floatSub}>Bonjour, {firstName} !</Text> : null}
-          </View>
-          <View style={styles.avatarFloatWrap} pointerEvents="none">
-            <View style={styles.avatarCircle}>
-              <Text style={styles.avatarInitial}>{initial}</Text>
-            </View>
-          </View>
-        </View>
-
-        {/* Scrollable content */}
-        <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 32 }}>
-          {/* Pickup address — tappable to edit */}
-          <TouchableOpacity style={styles.pickupBar} onPress={() => { setPickupEditing(true); setSearchActive(true); }} activeOpacity={0.88}>
-            <View style={styles.pickupDot} />
-            <Text style={styles.pickupBarText} numberOfLines={1}>{pickupAddress}</Text>
-            <Ionicons name="pencil-outline" size={14} color={T.teal} />
-          </TouchableOpacity>
-
-          {/* Where to bar */}
-          <TouchableOpacity style={styles.whereToBar} onPress={() => setSearchActive(true)} activeOpacity={0.88}>
-            <View style={styles.whereToIconWrap}>
-              <Ionicons name="search" size={18} color={T.teal} />
-            </View>
-            <Text style={styles.whereToText}>Où voulez-vous aller ?</Text>
-            <View style={styles.whereToScheduleBtn}>
-              <Ionicons name="time-outline" size={16} color={T.sub} />
-            </View>
-          </TouchableOpacity>
-
-          {/* Saved address chips */}
-          {savedAddresses.length > 0 && (
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 10 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-              {savedAddresses.slice(0, 5).map(a => (
-                <TouchableOpacity key={a._id} style={styles.savedChip} onPress={() => quickSelectSaved(a)} activeOpacity={0.75}>
-                  <View style={styles.savedChipIcon}>
-                    <Ionicons name="bookmark" size={11} color={T.teal} />
-                  </View>
-                  <Text style={styles.savedChipLabel} numberOfLines={1}>{a.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          )}
-
-          {/* Vehicle grid — 1 row */}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.vehicleGrid} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingRight: 20 }}>
-            {VEHICLE_DISPLAY.map(v => (
-              <View key={v.label} style={[styles.vehicleImageCard, { shadowColor: v.bg }]}>
-                <View style={[styles.vehicleImageBg, { backgroundColor: v.bg + '22' }]}>
-                  <Text style={styles.vehicleImageEmoji}>{v.emoji}</Text>
-                </View>
-                <Text style={styles.vehicleImageLabel}>{v.label}</Text>
-              </View>
-            ))}
-          </ScrollView>
-
-          <View style={styles.searchHint}>
-            <Text style={styles.searchHintSub}>Tapez une adresse pour voir les tarifs instantanément</Text>
-          </View>
-
-          {/* Services grid */}
-          <Text style={styles.servicesTitle}>Nos services</Text>
-          <View style={styles.servicesGrid}>
-            {SERVICES.map(svc => (
-              <TouchableOpacity key={svc.id} style={[styles.serviceCard, svc.id === 'courier' && showCourierSub && { borderColor: T.teal }]} onPress={() => {
-                if (svc.id === 'courier') { setShowCourierSub(s => !s); return; }
-                if (svc.vehiclePreset) setVehicleType(svc.vehiclePreset);
-                if (svc.nav) router.push(svc.nav as any); else setSearchActive(true);
-              }} activeOpacity={0.85}>
-                <View style={[styles.serviceIconWrap, { backgroundColor: svc.color + '18' }]}>
-                  <Text style={styles.serviceEmoji}>{svc.emoji}</Text>
-                </View>
-                <Text style={styles.serviceLabel}>{svc.label}</Text>
-                <Text style={styles.serviceDesc}>{svc.desc}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-          {showCourierSub && (
-            <View style={styles.courierSubRow}>
-              {([
-                { id: 'moto', emoji: '🏍️', label: 'Moto', preset: 'moto',     color: '#7C3AED' },
-                { id: 'car',  emoji: '🚙',  label: 'Car',  preset: 'standard', color: '#F59E0B' },
-              ] as const).map(sub => (
-                <TouchableOpacity key={sub.id} style={styles.courierSubCard} activeOpacity={0.85}
-                  onPress={() => { setVehicleType(sub.preset); setShowCourierSub(false); setSearchActive(true); }}>
-                  <View style={[styles.serviceIconWrap, { backgroundColor: sub.color + '18' }]}>
-                    <Text style={styles.serviceEmoji}>{sub.emoji}</Text>
-                  </View>
-                  <Text style={styles.serviceLabel}>{sub.label}</Text>
-                  <Text style={styles.serviceDesc}>Livraison express</Text>
-                </TouchableOpacity>
-              ))}
-            </View>
-          )}
-        </ScrollView>
-
-        {/* Estimating overlay */}
-        {estimating && (
-          <View style={styles.estimatingOverlay}>
-            <ActivityIndicator color={T.teal} size="large" />
-            <Text style={styles.estimatingText}>Calcul des tarifs…</Text>
-          </View>
-        )}
-
-        {/* Search overlay */}
-        {searchActive && (
-          <View style={[StyleSheet.absoluteFillObject, { backgroundColor: T.bg, zIndex: 200 }]}>
-            <SafeAreaView style={{ flex: 1 }}>
-              {/* Header: back + route inputs */}
-              <View style={styles.searchOverlayHeader}>
-                <TouchableOpacity
-                  style={styles.searchOverlayBack}
-                  onPress={() => { setSearchActive(false); setPickupEditing(false); setDropoffAddress(''); setSuggestions([]); setPickupSuggestions([]); }}
-                >
-                  <Ionicons name="arrow-back" size={22} color={T.text} />
-                </TouchableOpacity>
-
-                <View style={styles.searchOverlayBox}>
-                  <View style={styles.searchTrack}>
-                    <View style={styles.trackDotGreen} />
-                    <View style={styles.trackLine} />
-                    <View style={styles.trackDotOrange} />
-                  </View>
-                  <View style={styles.searchInputsCol}>
-                    {/* Pickup */}
-                    <View style={[styles.searchInputBox, { flexDirection: 'row', alignItems: 'center' }]}>
-                      {pickupEditing ? (
-                        <TextInput
-                          style={[styles.searchTextInput, { flex: 1 }]}
-                          value={pickupInput}
-                          onChangeText={handlePickupChange}
-                          placeholder="Adresse de départ…"
-                          placeholderTextColor={T.muted}
-                          autoFocus
-                          autoCorrect={false}
-                          autoCapitalize="none"
-                        />
-                      ) : (
-                        <TouchableOpacity style={{ flex: 1 }} onPress={() => { setPickupEditing(true); setPickupInput(''); }}>
-                          <Text style={styles.searchInputLabel} numberOfLines={1}>{pickupAddress}</Text>
-                        </TouchableOpacity>
-                      )}
-                      {pickupEditing
-                        ? <TouchableOpacity onPress={resetPickupToGPS} style={{ paddingLeft: 6 }}>
-                            <Ionicons name="locate" size={18} color={T.teal} />
-                          </TouchableOpacity>
-                        : <TouchableOpacity onPress={() => { setPickupEditing(true); setPickupInput(''); }} style={{ paddingLeft: 6 }}>
-                            <Ionicons name="pencil-outline" size={15} color={T.muted} />
-                          </TouchableOpacity>
-                      }
-                    </View>
-                    <View style={styles.searchInputDivider} />
-                    {/* Dropoff */}
-                    <View style={[styles.searchInputBox, styles.searchInputRow]}>
-                      <TextInput
-                        style={styles.searchTextInput}
-                        value={dropoffAddress}
-                        onChangeText={handleDropoffChange}
-                        placeholder="Où voulez-vous aller ?"
-                        placeholderTextColor={T.muted}
-                        returnKeyType="search"
-                        autoFocus={!pickupEditing}
-                        autoCorrect={false}
-                        autoCapitalize="none"
-                      />
-                      {suggestionsLoading
-                        ? <ActivityIndicator size="small" color={T.teal} />
-                        : dropoffAddress.length > 0
-                          ? <TouchableOpacity onPress={() => { setDropoffAddress(''); setSuggestions([]); }}>
-                              <Ionicons name="close-circle" size={18} color={T.muted} />
-                            </TouchableOpacity>
-                          : <Ionicons name="search" size={16} color={T.muted} />
-                      }
-                    </View>
-                  </View>
-                </View>
-              </View>
-
-              {/* Pickup suggestions */}
-              {pickupEditing && pickupSuggestions.length > 0 && (
-                <ScrollView style={styles.suggestionsList} keyboardShouldPersistTaps="handled">
-                  {pickupSuggestions.map((s, i) => (
-                    <TouchableOpacity key={s.placeId} style={[styles.suggestionRow, i < pickupSuggestions.length - 1 && styles.suggestionRowBorder]} onPress={() => handleSelectPickup(s)}>
-                      <View style={styles.suggestionIconWrap}><Ionicons name="location-outline" size={16} color={T.teal} /></View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.suggestionMain} numberOfLines={1}>{s.mainText}</Text>
-                        {s.secondaryText ? <Text style={styles.suggestionSub} numberOfLines={1}>{s.secondaryText}</Text> : null}
-                      </View>
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              )}
-
-              {/* Saved addresses (when dropoff is empty) */}
-              {!pickupEditing && dropoffAddress.length === 0 && savedAddresses.length > 0 && (
-                <ScrollView style={styles.suggestionsList} keyboardShouldPersistTaps="handled">
-                  <Text style={styles.savedAddrHeader}>Adresses sauvegardées</Text>
-                  {savedAddresses.map((a, i) => (
-                    <TouchableOpacity key={a._id} style={[styles.suggestionRow, i < savedAddresses.length - 1 && styles.suggestionRowBorder]} onPress={async () => {
-                      setSearchActive(false);
-                      setDropoffAddress(a.address);
-                      setSuggestions([]);
-                      const coords = { lat: a.lat, lng: a.lng };
-                      setDropoffCoords(coords);
-                      await fetchAllEstimates(coords);
-                      if (location) await fetchRoute(location, coords.lat, coords.lng);
-                    }}>
-                      <View style={[styles.suggestionIconWrap, { backgroundColor: T.tealDim }]}>
-                        <Ionicons name="bookmark" size={16} color={T.teal} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.suggestionMain}>{a.label}</Text>
-                        <Text style={styles.suggestionSub} numberOfLines={1}>{a.address}</Text>
-                      </View>
-                      <Ionicons name="arrow-forward" size={16} color={T.muted} />
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              )}
-
-              {/* Google autocomplete suggestions */}
-              {!pickupEditing && dropoffAddress.length > 0 && !dropoffCoords && (
-                <ScrollView style={styles.suggestionsList} keyboardShouldPersistTaps="handled">
-                  {suggestions.map((s, i) => (
-                    <TouchableOpacity key={s.placeId} style={[styles.suggestionRow, i < suggestions.length - 1 && styles.suggestionRowBorder]} onPress={() => handleSelectSuggestion(s)}>
-                      <View style={styles.suggestionIconWrap}>
-                        <Ionicons name="location-outline" size={18} color={T.teal} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.suggestionMain} numberOfLines={1}>{s.mainText}</Text>
-                        {s.secondaryText ? <Text style={styles.suggestionSub} numberOfLines={1}>{s.secondaryText}</Text> : null}
-                      </View>
-                      <Ionicons name="arrow-forward" size={16} color={T.muted} />
-                    </TouchableOpacity>
-                  ))}
-                </ScrollView>
-              )}
-            </SafeAreaView>
-          </View>
-        )}
-      </SafeAreaView>
-    );
+    return <WoyoScreen firstName={firstName} destination={prefillDest ? String(prefillDest) : undefined} onTrack={loadActiveTrip} />;
   }
 
   // ─── BOOKING PHASE ─────────────────────────────────────────────────────────
@@ -1010,23 +721,28 @@ export default function HomeScreen() {
         {/* Payment picker sheet */}
         <Modal visible={showPaymentSheet} transparent animationType="slide" onRequestClose={() => setShowPaymentSheet(false)}>
           <TouchableOpacity style={styles.paySheetOverlay} activeOpacity={1} onPress={() => setShowPaymentSheet(false)}>
-            <View style={styles.paySheet}>
+            {/* Taps on the sheet itself, such as a method that is not ready, must not close it. */}
+            <View style={styles.paySheet} onStartShouldSetResponder={() => true}>
               <View style={styles.sheetHandle} />
               <Text style={styles.paySheetTitle}>Mode de paiement</Text>
               {([
-                { id: 'wallet'       as const, icon: 'wallet-outline',          label: 'Portefeuille',  sub: walletBalance !== null ? `Solde : ${walletBalance.toLocaleString('fr-CI')} F` : undefined },
                 { id: 'cash'         as const, icon: 'cash-outline',            label: 'Espèces',       sub: 'À remettre au chauffeur' },
-                { id: 'orange_money' as const, icon: 'phone-portrait-outline',  label: 'Orange Money',  sub: 'Paiement mobile Orange CI' },
-                { id: 'wave'         as const, icon: 'phone-portrait-outline',  label: 'Wave',          sub: 'Paiement mobile Wave' },
-                { id: 'mtn_momo'     as const, icon: 'phone-portrait-outline',  label: 'MTN MoMo',      sub: 'Paiement mobile MTN CI' },
+                { id: 'wallet'       as const, icon: 'wallet-outline',          label: 'Portefeuille',  sub: walletBalance !== null ? `Solde : ${walletBalance.toLocaleString('fr-CI')} F` : undefined },
+                { id: 'orange_money' as const, icon: null,                      label: 'Orange Money',  sub: 'Paiement mobile Orange CI' },
+                { id: 'wave'         as const, icon: null,                      label: 'Wave',          sub: 'Paiement mobile Wave' },
+                { id: 'mtn_momo'     as const, icon: null,                      label: 'MTN MoMo',      sub: 'Paiement mobile MTN CI' },
               ]).map(m => (
-                <TouchableOpacity key={m.id} style={[styles.paySheetOption, paymentMethod === m.id && styles.paySheetOptionActive]} onPress={() => { setPaymentMethod(m.id); setShowPaymentSheet(false); }}>
-                  <View style={[styles.paySheetOptionIcon, paymentMethod === m.id && styles.paySheetOptionIconActive]}>
-                    <Ionicons name={m.icon as any} size={22} color={paymentMethod === m.id ? T.teal : T.muted} />
-                  </View>
+                <TouchableOpacity key={m.id} disabled={!canUse(m.id)} style={[styles.paySheetOption, paymentMethod === m.id && styles.paySheetOptionActive, !canUse(m.id) && styles.payNotReady]} onPress={() => { setPaymentMethod(m.id); setShowPaymentSheet(false); }}>
+                  {m.icon
+                    ? <View style={[styles.paySheetOptionIcon, paymentMethod === m.id && styles.paySheetOptionIconActive]}>
+                        <Ionicons name={m.icon as any} size={22} color={paymentMethod === m.id ? T.teal : T.muted} />
+                      </View>
+                    : <View style={{ width: 46, height: 46 }} />}
                   <View style={{ flex: 1 }}>
                     <Text style={[styles.paySheetOptionLabel, paymentMethod === m.id && { color: T.teal }]}>{m.label}</Text>
-                    {m.sub && <Text style={styles.paySheetOptionSub}>{m.sub}</Text>}
+                    {!canUse(m.id)
+                      ? <Text style={[styles.paySheetOptionSub, { color: T.sub }]}>Bientôt disponible</Text>
+                      : m.sub && <Text style={styles.paySheetOptionSub}>{m.sub}</Text>}
                   </View>
                   {paymentMethod === m.id && <Ionicons name="checkmark-circle" size={22} color={T.teal} />}
                 </TouchableOpacity>
@@ -1055,7 +771,7 @@ export default function HomeScreen() {
 
       {/* Floating SOS */}
       <SafeAreaView style={styles.sosSafeWrap} pointerEvents="box-none">
-        <TouchableOpacity style={styles.sosFloatBtn} onPress={handleSOS} pointerEvents="auto">
+        <TouchableOpacity style={styles.sosFloatBtn} onPress={handleSOS}>
           <Text style={styles.sosFloatText}>SOS</Text>
         </TouchableOpacity>
       </SafeAreaView>
@@ -1102,19 +818,19 @@ export default function HomeScreen() {
                   <Text style={styles.destLabel}>Destination</Text>
                   <Text style={styles.destAddr} numberOfLines={1}>{activeTrip.dropoff?.address ?? '—'}</Text>
                 </View>
-                {['accepted', 'driver_arriving'].includes(activeTrip.status) && (
+                {activeTrip.serviceType !== 'woyo' && ['accepted', 'driver_arriving'].includes(activeTrip.status) && (
                   <TouchableOpacity style={styles.editDestBtn} onPress={() => { setNewDestInput(activeTrip.dropoff?.address ?? ''); setEditingDest(true); }}>
                     <Ionicons name="pencil-outline" size={16} color={T.teal} />
                   </TouchableOpacity>
                 )}
               </View>
 
-              <View style={styles.fareLine}>
-                <Text style={styles.fareLineLabel}>Tarif estimé</Text>
+              <View style={[styles.fareLine, activeTrip.joined && { paddingRight: 64 }]}>{/* room for the help button */}
+                <Text style={styles.fareLineLabel}>{activeTrip.serviceType === 'woyo' ? 'Tarif fixe' : 'Tarif estimé'}</Text>
                 <Text style={styles.fareLineAmount}>{activeTrip.estimatedFare.toLocaleString('fr-CI')} FCFA</Text>
               </View>
 
-              {activeTrip.driver && (
+              {activeTrip.driver && !activeTrip.joined && (
                 <TouchableOpacity style={styles.chatBtn} onPress={() => setChatOpen(true)}>
                   <Text style={styles.chatBtnText}>💬 Chat chauffeur</Text>
                 </TouchableOpacity>
@@ -1204,9 +920,32 @@ export default function HomeScreen() {
         ) : null}
       </View>
 
-      {/* Receipt modal */}
-      <Modal visible={!!receipt} transparent animationType="slide">
+      {/* Payment reminder, then receipt: one window, because iOS can't open one while another closes */}
+      <Modal visible={!!receipt || !!pendingPayment} transparent animationType="slide">
         <View style={styles.overlay}>
+          {!receipt && pendingPayment ? (
+          <View style={styles.receiptCard}>
+            <View style={{ alignItems: 'center', marginBottom: 12 }}>
+              <Ionicons name="time-outline" size={56} color={T.teal} />
+            </View>
+            <Text style={styles.receiptTitle}>Paiement en attente</Text>
+            <View style={styles.receiptFareBox}>
+              <Text style={styles.receiptFareLabel}>À payer avec {OPERATORS[pendingPayment.method] ?? pendingPayment.method}</Text>
+              <Text style={styles.receiptFareAmt}>{pendingPayment.amount.toLocaleString('fr-CI')} FCFA</Text>
+            </View>
+            <Text style={{ color: T.sub, fontSize: 14, lineHeight: 20, textAlign: 'center' }}>
+              {pendingPayment.paymentUrl
+                ? 'Votre reçu s\'affichera ici dès que le paiement sera confirmé. Si vous venez de payer, patientez un instant.'
+                : 'Une demande de paiement arrive sur votre téléphone. Acceptez-la : votre reçu s\'affichera ensuite ici.'}
+            </Text>
+            {pendingPayment.paymentUrl ? (
+              <Button label="Payer maintenant" onPress={() => {
+                Linking.openURL(pendingPayment.paymentUrl!).catch(() => Alert.alert('Erreur', 'Impossible d\'ouvrir la page de paiement. Réessayez.'));
+              }} style={{ marginTop: 20 }} />
+            ) : null}
+            <Button label="Plus tard" variant="ghost" onPress={() => setPendingPayment(null)} style={{ marginTop: 6 }} />
+          </View>
+          ) : (
           <View style={styles.receiptCard}>
             <View style={{ alignItems: 'center', marginBottom: 12 }}>
               <Ionicons name="checkmark-circle" size={56} color={T.success} />
@@ -1229,6 +968,7 @@ export default function HomeScreen() {
             <Button label="Évaluer le chauffeur" onPress={() => { setCompletedTripId(receipt!.tripId); setReceipt(null); }} style={{ marginTop: 20 }} />
             <Button label="Fermer" variant="ghost" onPress={() => setReceipt(null)} style={{ marginTop: 6 }} />
           </View>
+          )}
         </View>
       </Modal>
 
@@ -1303,7 +1043,7 @@ const styles = StyleSheet.create({
   searchInputDivider:   { height: 1, backgroundColor: T.border, marginVertical: 2 },
   searchInputRow:       { flexDirection: 'row', alignItems: 'center' },
   searchInputLabel:     { color: T.sub, fontSize: 14 },
-  searchTextInput:      { flex: 1, color: T.text, fontSize: 15, height: 34 },
+  searchTextInput:      { flex: 1, color: T.text, fontSize: 15, height: 34, paddingVertical: 0 },
 
   suggestionsList:    { flex: 1, paddingHorizontal: 16 },
   suggestionRow:      { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
@@ -1313,7 +1053,7 @@ const styles = StyleSheet.create({
   suggestionSub:      { color: T.muted, fontSize: 12, marginTop: 2 },
   savedAddrHeader:    { color: T.muted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.8, paddingBottom: 8, paddingTop: 4 },
 
-  estimatingOverlay:  { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(10,10,10,0.75)', alignItems: 'center', justifyContent: 'center', gap: 16, zIndex: 50 },
+  estimatingOverlay:  { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(10,10,10,0.75)', alignItems: 'center', justifyContent: 'center', gap: 16, zIndex: 50 },
   estimatingText:     { color: T.text, fontSize: 15 },
 
   sheetHandle:        { width: 40, height: 4, backgroundColor: T.border, borderRadius: 2, alignSelf: 'center', marginVertical: 10 },
@@ -1382,6 +1122,7 @@ const styles = StyleSheet.create({
   paySheet:             { backgroundColor: T.elevated, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 20, borderTopWidth: 1, borderColor: T.border },
   paySheetTitle:        { color: T.text, fontSize: 17, fontWeight: '700', marginBottom: 16, paddingHorizontal: 4 },
   paySheetOption:       { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, borderRadius: 16, paddingHorizontal: 12, marginBottom: 8 },
+  payNotReady:          { opacity: 0.65 },
   paySheetOptionActive: { backgroundColor: T.tealDim, borderWidth: 1, borderColor: T.tealBorder },
   paySheetOptionIcon:   { width: 46, height: 46, borderRadius: 23, backgroundColor: T.elevated, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: T.border },
   paySheetOptionIconActive: { backgroundColor: T.tealDim, borderColor: T.tealBorder },

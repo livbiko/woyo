@@ -1,0 +1,86 @@
+{
+  "project_info": {
+    "project_number": "1092971119098",
+    "project_id": "tekeche-woyo",
+    "storage_bucket": "tekeche-woyo.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1092971119098:android:5dbecee643ba60f536e443",
+        "android_client_info": {
+          "package_name": "com.tekeche.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC4eqHv7SQSxhbViw7iGMGW8f6gjRua514"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1092971119098:android:d37e19486766976036e443",
+        "android_client_info": {
+          "package_name": "com.tekechedrivefr.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC4eqHv7SQSxhbViw7iGMGW8f6gjRua514"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1092971119098:android:8f5eb81ed7ceffd136e443",
+        "android_client_info": {
+          "package_name": "com.woyo.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC4eqHv7SQSxhbViw7iGMGW8f6gjRua514"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1092971119098:android:92084f396c40f91236e443",
+        "android_client_info": {
+          "package_name": "com.woyo.driver.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC4eqHv7SQSxhbViw7iGMGW8f6gjRua514"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

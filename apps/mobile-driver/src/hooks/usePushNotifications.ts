@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import * as Notifications from 'expo-notifications';
+import Constants from 'expo-constants';
 import { AppState, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import client from '../api/client';
@@ -7,7 +8,8 @@ import { useAuth } from '../context/AuthContext';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
   }),
@@ -34,7 +36,7 @@ const registerForPushNotifications = async (): Promise<string | null> => {
   }
 
   const token = await Notifications.getExpoPushTokenAsync({
-    projectId: '92171114-3675-41f3-946d-664b813b694d',
+    projectId: Constants.expoConfig?.extra?.eas?.projectId,
   });
 
   return token.data;
@@ -43,8 +45,8 @@ const registerForPushNotifications = async (): Promise<string | null> => {
 export function usePushNotifications() {
   const { token: authToken } = useAuth();
   const router = useRouter();
-  const notificationListener = useRef<any>();
-  const responseListener = useRef<any>();
+  const notificationListener = useRef<Notifications.EventSubscription | null>(null);
+  const responseListener = useRef<Notifications.EventSubscription | null>(null);
 
   useEffect(() => {
     if (!authToken) return;

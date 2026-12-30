@@ -12,8 +12,7 @@ const EAS_PROJECT_ID = process.env.WOYO_EAS_PROJECT_ID || '7d1b5578-f81d-4e6a-a8
 
 // Woyo brand — deep indigo ground, warm marigold-gold mark (matches
 // 225woyo.com). Icon/splash/adaptive-icon assets: assets/woyo-*.png.
-const WOYO_INDIGO = '#1B1440';
-const WOYO_GOLD = '#F4A825';
+const WOYO_RED = '#E11D2E';
 
 const appName = 'Woyo';
 const packageName = 'com.woyo.app';
@@ -120,11 +119,12 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission(withRemoveBackgrou
   expo: {
     name: appName,
     slug: 'woyo',
-    version: '1.0.0',
+    // Bumped with the Expo 58 upgrade: runtimeVersion follows this, so updates
+    // built for the Expo 54 app never reach this one (and the reverse).
+    version: '1.1.0',
     orientation: 'portrait',
     icon: './assets/woyo-icon.png',
     userInterfaceStyle: 'dark',
-    newArchEnabled: true,
     scheme: scheme,
     updates: {
       enabled: true,
@@ -135,9 +135,12 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission(withRemoveBackgrou
     splash: {
       image: './assets/woyo-splash-icon.png',
       resizeMode: 'contain',
-      backgroundColor: WOYO_INDIGO,
+      backgroundColor: WOYO_RED,
     },
     ios: {
+      // The pages are white: black clock and light keyboard. Builds with the iOS 27 SDK
+      // follow this setting and ignore the StatusBar component.
+      userInterfaceStyle: 'light',
       supportsTablet: false,
       bundleIdentifier: packageName,
       buildNumber: '1',
@@ -146,15 +149,14 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission(withRemoveBackgrou
         NSCameraUsageDescription: 'Utilisé pour la vérification KYC.',
         ITSAppUsesNonExemptEncryption: false,
       },
-      config: {
-        googleMapsApiKey: 'AIzaSyBOPZ6_UZHwuyKtQOyugnMjt8hs-JlGapQ',
-      },
     },
     android: {
       package: packageName,
+      // Firebase project "tekeche-woyo": Android needs it to receive notifications.
+      googleServicesFile: './google-services.json',
       adaptiveIcon: {
         foregroundImage: './assets/woyo-adaptive-icon.png',
-        backgroundColor: WOYO_INDIGO,
+        backgroundColor: WOYO_RED,
       },
       permissions: [
         'ACCESS_FINE_LOCATION',
@@ -163,15 +165,17 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission(withRemoveBackgrou
         'android.permission.ACCESS_COARSE_LOCATION',
         'android.permission.ACCESS_FINE_LOCATION',
       ],
-      config: {
-        googleMaps: {
-          apiKey: 'AIzaSyBOPZ6_UZHwuyKtQOyugnMjt8hs-JlGapQ',
-        },
-      },
     },
     plugins: [
       // R8 code shrinking/obfuscation for release builds (Play "DEX code optimisation" warning, fix by Feb 2027).
       ['expo-build-properties', { android: { enableMinifyInReleaseBuilds: true } }],
+      [
+        'react-native-maps',
+        {
+          iosGoogleMapsApiKey: 'AIzaSyBOPZ6_UZHwuyKtQOyugnMjt8hs-JlGapQ',
+          androidGoogleMapsApiKey: 'AIzaSyBOPZ6_UZHwuyKtQOyugnMjt8hs-JlGapQ',
+        },
+      ],
       'expo-router',
       'expo-updates',
       'expo-location',
@@ -179,7 +183,7 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission(withRemoveBackgrou
         'expo-notifications',
         {
           icon: './assets/woyo-icon.png',
-          color: WOYO_GOLD,
+          color: WOYO_RED,
           androidMode: 'default',
           androidCollapsedTitle: appName,
         },

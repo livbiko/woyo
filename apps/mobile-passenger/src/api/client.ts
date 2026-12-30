@@ -7,7 +7,8 @@ const        APP_TOKEN = process.env.EXPO_PUBLIC_APP_TOKEN ?? '';
 const client = axios.create({
   baseURL: `${API_URL}/api`,
   timeout: 15000,
-  headers: APP_TOKEN ? { 'x-app-token': APP_TOKEN } : {},
+  // Tekeche and Woyo share the server: the name lets it send a passenger back here after paying.
+  headers: { 'x-app-name': 'woyo', ...(APP_TOKEN && { 'x-app-token': APP_TOKEN }) },
 });
 
 client.interceptors.request.use(async (config) => {
@@ -28,6 +29,25 @@ const processQueue = (error: any, token: string | null) => {
 // (clearing SecureStore + updating React state) without importing the context directly.
 let _onSessionExpired: (() => void) | null = null;
 export const setSessionExpiredHandler = (fn: () => void) => { _onSessionExpired = fn; };
+
+// Renews the access token for callers outside this client, such as the live connection.
+// Simultaneous calls share one request. Signs out only if the server rejects the session.
+let renewal: Promise<void> | null = null;
+export const renewSession = (): Promise<void> => {
+  renewal ??= (async () => {
+    const refreshToken = await SecureStore.getItemAsync('refreshToken');
+    if (!refreshToken) return;
+    try {
+      const { data } = await axios.post(`${API_URL}/api/auth/refresh`, { refreshToken }, { timeout: 15000 });
+      // Signed out, or in to another account, while waiting: leave the stored session alone.
+      if ((await SecureStore.getItemAsync('refreshToken')) !== refreshToken) return;
+      await SecureStore.setItemAsync('token', data.token);
+    } catch (err: any) {
+      if (err?.response?.status === 401) _onSessionExpired?.();
+    }
+  })().finally(() => { renewal = null; });
+  return renewal;
+};
 
 client.interceptors.response.use(
   (res) => res,
@@ -80,7 +100,7 @@ client.interceptors.response.use(
     const isNetworkError = !err.response && (err.message === 'Network Error' || err.code === 'ECONNABORTED' || err.code === 'ERR_NETWORK');
     const isTimeout = err.code === 'ECONNABORTED' || (err.message ?? '').startsWith('timeout');
     const message = apiMessage ?? (isTimeout ? 'Erreur réseau.' : isNetworkError ? 'Erreur réseau.' : err.message ?? 'Erreur réseau.');
-    return Promise.reject(new Error(message));
+    return Promise.reject(Object.assign(new Error(message), { code: err.response?.data?.code }));
   }
 );
 

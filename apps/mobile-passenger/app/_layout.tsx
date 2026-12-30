@@ -20,7 +20,7 @@ const CONVEX_URL = process.env.EXPO_PUBLIC_CONVEX_URL;
 if (!CONVEX_URL) throw new Error('EXPO_PUBLIC_CONVEX_URL is not set. Check eas.json env config.');
 const convex = new ConvexReactClient(CONVEX_URL);
 
-const PLAY_STORE_URL = 'https://play.google.com/apps/internaltest/TODO_WOYO_PASSENGER';
+const PLAY_STORE_URL = 'https://play.google.com/store/apps/details?id=com.woyo.app';
 
 function InAppUpdater() {
   useEffect(() => {
@@ -128,7 +128,7 @@ function RootLayout() {
   return (
     <ConvexProvider client={convex}>
       <AuthProvider>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         <RootRedirect />
         <OTAUpdater />
         <InAppUpdater />

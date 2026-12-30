@@ -16,6 +16,7 @@ TaskManager.defineTask(TASK_NAME, async ({ data, error }: TaskManager.TaskManage
   if (!loc) return;
 
   const { latitude: lat, longitude: lng } = loc.coords;
+  const driverId = _driverId;
 
   const retry = async (fn: () => Promise<any>, attempts = 2) => {
     for (let i = 0; i < attempts; i++) {
@@ -32,8 +33,8 @@ TaskManager.defineTask(TASK_NAME, async ({ data, error }: TaskManager.TaskManage
         stopBackgroundLocation();
       }
     }),
-    _driverId
-      ? retry(() => convexClient.mutation(api.rideTracking.updateLocation, { driverId: _driverId, lat, lng })).catch(() => {})
+    driverId
+      ? retry(() => convexClient.mutation(api.rideTracking.updateLocation, { driverId, lat, lng })).catch(() => {})
       : Promise.resolve(),
   ]);
 });

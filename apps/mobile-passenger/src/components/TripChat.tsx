@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, SafeAreaView,
+  ActivityIndicator, FlatList, KeyboardAvoidingView, Platform,
   StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
+import { SafeAreaView } from './SafeArea';
 import { useSocket } from '../hooks/useSocket';
 import client from '../api/client';
 import { T } from '../theme';
 
 interface Msg {
   _id: string;
+  trip?: string;
   senderRole: 'passenger' | 'driver';
   text: string;
   createdAt: string;
@@ -40,7 +42,7 @@ export default function TripChat({ tripId, myRole, onClose }: Props) {
   useEffect(() => {
     if (!socket) return;
     const handler = (msg: Msg) => {
-      if (msg.trip !== undefined && (msg as any).trip !== tripId) return;
+      if (msg.trip !== undefined && msg.trip !== tripId) return;
       setMessages(prev => [...prev, msg]);
       socket.emit('mark_seen', { tripId });
       listRef.current?.scrollToEnd({ animated: true });

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, FlatList, Modal, SafeAreaView,
+  ActivityIndicator, Alert, FlatList, Modal,
   ScrollView, Share, StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import client from '../../src/api/client';
@@ -227,7 +228,7 @@ export default function HistoryScreen() {
           renderItem={renderItem}
           onEndReached={() => { if (page < totalPages && !loadingMore) load(page + 1, filter, false); }}
           onEndReachedThreshold={0.4}
-          ListFooterComponent={loadingMore ? <ActivityIndicator color={T.teal} style={{ margin: 16 }} /> : null}
+          ListFooterComponent={loadingMore ? <ActivityIndicator color={T.teal} style={{ margin: 16 }} /> : undefined}
           ListEmptyComponent={
             <View style={styles.emptyWrap}>
               <View style={styles.emptyIconWrap}>

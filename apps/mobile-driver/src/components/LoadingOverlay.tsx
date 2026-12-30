@@ -11,5 +11,5 @@ export default function LoadingOverlay() {
 }
 
 const styles = StyleSheet.create({
-  overlay: { ...StyleSheet.absoluteFillObject, backgroundColor: 'rgba(8,12,20,0.88)', alignItems: 'center', justifyContent: 'center', zIndex: 99 },
+  overlay: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(8,12,20,0.88)', alignItems: 'center', justifyContent: 'center', zIndex: 99 },
 });
