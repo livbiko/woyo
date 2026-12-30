@@ -67,6 +67,7 @@
     "vehicleType": "Vehicle type",
     "vehicleTypePlaceholder": "E.g. sedan, SUV, van",
     "hasLicense": "I hold a valid driver's license",
+    "acceptsTerms": "I accept Woyo's <terms>terms for drivers</terms> and <privacy>privacy policy</privacy>.",
     "message": "Message (optional)",
     "submit": "Submit my application",
     "submitting": "Submitting...",

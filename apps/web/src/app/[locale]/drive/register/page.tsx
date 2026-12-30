@@ -1,11 +1,21 @@
 'use client';
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, ReactNode, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { CheckCircle2 } from 'lucide-react';
 import { PageHero } from '@/components/PageHero';
 import { Input, Textarea } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Link } from '@/i18n/navigation';
+
+// Opens in a new tab so that what the driver already typed is not lost.
+function LegalLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <Link href={href} target="_blank" className="font-medium text-red underline">
+      {children}
+    </Link>
+  );
+}
 
 export default function DriverRegisterPage() {
   const t = useTranslations('register');
@@ -16,6 +26,7 @@ export default function DriverRegisterPage() {
     city: '',
     vehicleType: '',
     hasLicense: false,
+    acceptsTerms: false,
     message: '',
   });
   const [submitting, setSubmitting] = useState(false);
@@ -100,6 +111,22 @@ export default function DriverRegisterPage() {
                 className="h-4 w-4 rounded border-gray-300 text-red focus:ring-red"
               />
               {t('hasLicense')}
+            </label>
+
+            <label className="flex items-start gap-2 text-sm text-gray-700">
+              <input
+                type="checkbox"
+                required
+                checked={form.acceptsTerms}
+                onChange={(e) => setForm({ ...form, acceptsTerms: e.target.checked })}
+                className="mt-0.5 h-4 w-4 shrink-0 rounded border-gray-300 text-red focus:ring-red"
+              />
+              <span>
+                {t.rich('acceptsTerms', {
+                  terms: (chunks) => <LegalLink href="/terms/drivers">{chunks}</LegalLink>,
+                  privacy: (chunks) => <LegalLink href="/privacy">{chunks}</LegalLink>,
+                })}
+              </span>
             </label>
 
             <div>
