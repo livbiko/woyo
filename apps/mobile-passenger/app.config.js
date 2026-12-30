@@ -138,6 +138,9 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission(withRemoveBackgrou
       backgroundColor: WOYO_RED,
     },
     ios: {
+      // The pages are white: black clock and light keyboard. Builds with the iOS 27 SDK
+      // follow this setting and ignore the StatusBar component.
+      userInterfaceStyle: 'light',
       supportsTablet: false,
       bundleIdentifier: packageName,
       buildNumber: '1',
