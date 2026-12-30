@@ -97,7 +97,6 @@ export default function PhoneScreen() {
               keyboardType="phone-pad"
               placeholder="07 00 00 00 00"
               placeholderTextColor={T.muted}
-              autoFocus
               returnKeyType="next"
             />
           </View>
