@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Linking, Platform, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
 import Button from '../../src/components/Button';
 import client from '../../src/api/client';
 import { safeError } from '../../src/utils/errorMessage';
@@ -9,10 +9,16 @@ import { isReviewLogin, reviewDeviceLogin } from '../../src/utils/reviewLogin';
 import { T } from '../../src/theme';
 
 const COUNTRY_CODE = '+225';
+// Driver accounts are opened by the team after this form, not in the app.
+const REGISTER_URL = 'https://225woyo.com/drive/register';
 const ROLE = 'driver' as const;
 
 const toE164 = (local: string) => { const d = local.replace(/\D/g, ''); return d ? COUNTRY_CODE + d : ''; };
 const isValidCIPhone = (local: string) => { const d = local.replace(/\D/g, ''); return d.length >= 8 && d.length <= 10; };
+
+const openRegistration = () => {
+  Linking.openURL(REGISTER_URL).catch(() => Alert.alert('Erreur', `Impossible d'ouvrir la page. Rendez-vous sur ${REGISTER_URL}`));
+};
 
 export default function PhoneScreen() {
   const router = useRouter();
@@ -116,6 +122,15 @@ export default function PhoneScreen() {
 
           <Button label="Recevoir le code" onPress={handleSendOTP} loading={loading} />
 
+          <View style={styles.divider}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>ou</Text>
+            <View style={styles.dividerLine} />
+          </View>
+          <TouchableOpacity style={styles.registerBtn} onPress={openRegistration} activeOpacity={0.8} accessibilityRole="link">
+            <Text style={styles.registerBtnText}>Pas encore chauffeur ? S'inscrire</Text>
+          </TouchableOpacity>
+
           <Text style={styles.legal}>
             En continuant vous acceptez nos{' '}
             <Text style={styles.legalLink}>Conditions d'utilisation</Text>
@@ -130,6 +145,12 @@ const styles = StyleSheet.create({
   safe:           { flex: 1, backgroundColor: T.bg },
   kav:            { flex: 1 },
   inner:          { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 40 },
+
+  divider:        { flexDirection: 'row', alignItems: 'center', gap: 12, marginVertical: 20 },
+  dividerLine:    { flex: 1, height: 1, backgroundColor: T.border },
+  dividerText:    { color: T.muted, fontSize: 13 },
+  registerBtn:    { borderWidth: 1.5, borderColor: T.border, borderRadius: T.r12, paddingVertical: 14, alignItems: 'center', backgroundColor: T.elevated },
+  registerBtnText:{ color: T.text, fontSize: 14, fontWeight: T.semi },
 
   brandRow:       { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 32 },
   logoRing:       { width: 60, height: 60, borderRadius: 30, borderWidth: 2, borderColor: T.tealBorder, alignItems: 'center', justifyContent: 'center' },
