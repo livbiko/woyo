@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { PageHero } from '@/components/PageHero';
 
-export const metadata: Metadata = { title: 'A propos' };
+export const metadata: Metadata = { title: 'À propos' };
 
 export default async function AboutPage() {
   const t = await getTranslations('about');

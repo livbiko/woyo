@@ -3,7 +3,7 @@ import { getTranslations } from 'next-intl/server';
 import { ShieldCheck, Navigation as NavigationIcon, LifeBuoy } from 'lucide-react';
 import { PageHero } from '@/components/PageHero';
 
-export const metadata: Metadata = { title: 'Securite' };
+export const metadata: Metadata = { title: 'Sécurité' };
 
 export default async function SafetyPage() {
   const t = await getTranslations('safety');
