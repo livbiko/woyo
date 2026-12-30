@@ -14,11 +14,11 @@ const SITE_URL = 'https://225woyo.com';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Woyo — Chauffeurs independants en Cote d'Ivoire",
+    default: "Woyo — Chauffeurs indépendants en Côte d'Ivoire",
     template: '%s | Woyo',
   },
   description:
-    "Woyo connecte les passagers a des chauffeurs independants partout en Cote d'Ivoire, pour des courses privees et directes.",
+    "Woyo connecte les passagers à des chauffeurs indépendants partout en Côte d'Ivoire, pour des courses privées et directes.",
   openGraph: {
     type: 'website',
     siteName: 'Woyo',

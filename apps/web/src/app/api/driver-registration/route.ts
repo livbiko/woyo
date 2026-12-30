@@ -13,6 +13,7 @@ interface RegistrationPayload {
   city: string;
   vehicleType: string;
   hasLicense: boolean;
+  acceptsTerms?: boolean;
   message?: string;
 }
 
@@ -29,6 +30,8 @@ function isValidPayload(body: unknown): body is RegistrationPayload {
     typeof b.vehicleType === 'string' &&
     b.vehicleType.trim().length >= 2 &&
     typeof b.hasLicense === 'boolean' &&
+    // Optional so that a page opened before this field existed can still be sent.
+    (b.acceptsTerms === undefined || typeof b.acceptsTerms === 'boolean') &&
     (b.email === undefined || typeof b.email === 'string') &&
     (b.message === undefined || typeof b.message === 'string')
   );
@@ -82,11 +85,12 @@ export async function POST(req: NextRequest) {
   const htmlContent = `
     <h2>Nouvelle candidature chauffeur Woyo</h2>
     <p><strong>Nom :</strong> ${escapeHtml(body.name)}</p>
-    <p><strong>Telephone :</strong> ${escapeHtml(body.phone)}</p>
+    <p><strong>Téléphone :</strong> ${escapeHtml(body.phone)}</p>
     <p><strong>Email :</strong> ${body.email ? escapeHtml(body.email) : 'Non fourni'}</p>
     <p><strong>Ville :</strong> ${escapeHtml(body.city)}</p>
-    <p><strong>Vehicule :</strong> ${escapeHtml(body.vehicleType)}</p>
+    <p><strong>Véhicule :</strong> ${escapeHtml(body.vehicleType)}</p>
     <p><strong>Permis de conduire valide :</strong> ${body.hasLicense ? 'Oui' : 'Non'}</p>
+    <p><strong>Conditions et confidentialité acceptées :</strong> ${body.acceptsTerms ? 'Oui' : 'Non'}</p>
     ${body.message ? `<p><strong>Message :</strong> ${escapeHtml(body.message)}</p>` : ''}
   `;
 
