@@ -22,10 +22,13 @@ export interface DriverApplication {
   commune: string;
   vehicleType: VehicleType;
   vehicleModel?: string;
+  vehiclePlate: string;
+  driversLicenseExpiry: string; // YYYY-MM-DD
 }
 
 export type FieldError =
-  | 'firstName' | 'lastName' | 'phone' | 'email' | 'commune' | 'vehicleType' | 'vehicleModel' | 'consent';
+  | 'firstName' | 'lastName' | 'phone' | 'email' | 'commune' | 'vehicleType' | 'vehicleModel' | 'vehiclePlate'
+  | 'driversLicenseExpiry' | 'consent';
 
 // A local number (10 digits) or one with +225.
 export const toE164 = (value: unknown) =>
@@ -33,7 +36,7 @@ export const toE164 = (value: unknown) =>
 
 const text = (value: unknown, max: number) => {
   const s = typeof value === 'string' ? value.trim() : '';
-  return s.length >= 1 && s.length <= max ? s : null;
+  return s.length >= 1 && s.length <= max && !/[<>]/.test(s) ? s : null;
 };
 const isEmpty = (value: unknown) => value === undefined || value === null || value === '';
 
@@ -53,7 +56,15 @@ export function readApplication(body: unknown): { data: DriverApplication } | { 
   if (typeof b.vehicleType !== 'string' || !Object.hasOwn(VEHICLES, b.vehicleType)) return { error: 'vehicleType' };
   const vehicleModel = isEmpty(b.vehicleModel) ? undefined : text(b.vehicleModel, 100);
   if (vehicleModel === null) return { error: 'vehicleModel' };
+  const vehiclePlate = text(b.vehiclePlate, 20)?.toUpperCase();
+  if (!vehiclePlate) return { error: 'vehiclePlate' };
+  const driversLicenseExpiry = text(b.driversLicenseExpiry, 10);
+  if (!driversLicenseExpiry || !(new Date(driversLicenseExpiry) > new Date())) return { error: 'driversLicenseExpiry' };
   if (b.consent !== true) return { error: 'consent' };
 
-  return { data: { firstName, lastName, phone, email, commune, vehicleType: b.vehicleType as VehicleType, vehicleModel } };
+  return {
+    data: {
+      firstName, lastName, phone, email, commune, vehicleType: b.vehicleType as VehicleType, vehicleModel, vehiclePlate, driversLicenseExpiry,
+    },
+  };
 }

@@ -1,12 +1,13 @@
 'use client';
 
-import { FormEvent, ReactNode, SelectHTMLAttributes, useState } from 'react';
+import { FormEvent, ReactNode, SelectHTMLAttributes, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { PageHero } from '@/components/PageHero';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { COMMUNES, OTHER, readApplication, VEHICLES, VehicleType } from '@/lib/driverApplication';
+import { DOCUMENT_TYPES, DOCUMENTS, Files, MAX_FILE, SendError, sendApplication, Sending } from '@/lib/driverDocuments';
 
 // Opens in a new tab so that what the driver already typed is not lost.
 function LegalLink({ href, children }: { href: string; children: ReactNode }) {
@@ -40,13 +41,15 @@ function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
 
 const EMPTY = {
   firstName: '', lastName: '', phone: '', email: '', commune: '', otherCommune: '', vehicleType: '', vehicleModel: '',
-  consent: false,
+  vehiclePlate: '', driversLicenseExpiry: '', consent: false,
 };
 
 export default function DriverRegisterPage() {
   const t = useTranslations('register');
   const [form, setForm] = useState(EMPTY);
-  const [submitting, setSubmitting] = useState(false);
+  const [files, setFiles] = useState<Files>({});
+  const [submitting, setSubmitting] = useState<string | null>(null);
+  const sending = useRef<Sending | null>(null);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -55,8 +58,8 @@ export default function DriverRegisterPage() {
     value: form[name],
     onChange: (e: { target: { value: string } }) => setForm({ ...form, [name]: e.target.value }),
   });
-  const showError = (code: unknown) =>
-    setError(typeof code === 'string' && t.has(`errors.${code}`) ? t(`errors.${code}`) : t('errors.failed'));
+  const showError = (code: string, type?: string) =>
+    setError((type ? `${t(`documents.${type}`)} : ` : '') + t(`errors.${code}`));
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -67,20 +70,23 @@ export default function DriverRegisterPage() {
     const checked = readApplication(body);
     if ('error' in checked) return showError(checked.error);
 
-    setSubmitting(true);
+    const heavy = DOCUMENT_TYPES.find((type) => files[type] && !files[type].type.startsWith('image/') && files[type].size > MAX_FILE);
+    if (heavy) return showError('tooBig', heavy);
+
+    setSubmitting(t('submitting'));
+    const current = { value: sending.current };
     try {
-      const res = await fetch('/api/driver-registration', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!res.ok) return showError((await res.json().catch(() => null))?.error);
+      await sendApplication({ ...checked.data, brand: 'woyo', consent: true }, files, current,
+        (n, total) => setSubmitting(t('sendingDocument', { n, total })));
       setSuccess(true);
       setForm(EMPTY);
-    } catch {
-      showError('failed');
+      setFiles({});
+    } catch (err) {
+      if (err instanceof SendError) showError(err.code, err.type);
+      else showError('failed');
     } finally {
-      setSubmitting(false);
+      sending.current = current.value;
+      setSubmitting(null);
     }
   }
 
@@ -138,6 +144,37 @@ export default function DriverRegisterPage() {
             <Input {...field('vehicleModel')} maxLength={100} placeholder={t('vehicleModelPlaceholder')} />
           </Field>
 
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Field label={t('vehiclePlate')} required>
+              <Input {...field('vehiclePlate')} required maxLength={20} autoCapitalize="characters" placeholder="AB-123-CD" />
+            </Field>
+            <Field label={t('driversLicenseExpiry')} required>
+              <Input {...field('driversLicenseExpiry')} type="date" required />
+            </Field>
+          </div>
+
+          <fieldset className="min-w-0 rounded-xl border border-gray-200 p-4">
+            <legend className="px-1 font-bold text-ink">{t('documentsTitle')}</legend>
+            <p className="text-sm text-gray-600">{t('documentsHelp')}</p>
+            {DOCUMENT_TYPES.map((type) => (
+              <label key={type} className="mt-3 block border-t border-gray-100 pt-3">
+                <span className="mb-1 block text-sm font-medium text-gray-700">
+                  {t(`documents.${type}`)} {DOCUMENTS[type] ? '*' : `(${t('optional')})`}
+                </span>
+                <input
+                  // A new field after sending: the browser does not let a page empty a file field.
+                  key={success ? 'empty' : 'open'}
+                  type="file"
+                  name={type}
+                  accept="image/jpeg,image/png,image/webp,application/pdf"
+                  required={DOCUMENTS[type]}
+                  onChange={(e) => { const file = e.target.files?.[0]; setFiles((all) => ({ ...all, [type]: file })); }}
+                  className="block w-full min-w-0 text-sm text-gray-700"
+                />
+              </label>
+            ))}
+          </fieldset>
+
           <label className="flex items-start gap-2 text-sm text-gray-700">
             <input
               type="checkbox"
@@ -154,8 +191,8 @@ export default function DriverRegisterPage() {
             </span>
           </label>
 
-          <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-            {submitting ? t('submitting') : t('submit')}
+          <Button type="submit" size="lg" className="w-full" disabled={submitting !== null}>
+            {submitting ?? t('submit')}
           </Button>
 
           {error && <p role="alert" className="text-sm text-red">{error}</p>}
