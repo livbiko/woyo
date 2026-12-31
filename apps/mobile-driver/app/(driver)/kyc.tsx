@@ -280,7 +280,7 @@ const styles = StyleSheet.create({
   dateInput:         { backgroundColor: T.card, borderRadius: T.r12, borderWidth: 1.5, borderColor: T.border, paddingHorizontal: 14, paddingVertical: 12, color: T.text, fontSize: 16, marginTop: 10, letterSpacing: 2 },
 
   docCard:           { backgroundColor: T.surface, borderRadius: T.r16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: T.border },
-  docCardUploaded:   { borderColor: T.tealBorder },
+  docCardUploaded:   { borderColor: `${T.success}4D` },
   docHeader:         { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12, gap: 10 },
   docLabel:          { color: T.text, fontSize: 15, fontWeight: T.semi },
   required:          { color: T.danger },
