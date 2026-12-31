@@ -234,7 +234,7 @@ export default function DriverDashboard() {
             value={online}
             onValueChange={toggleOnline}
             disabled={toggling}
-            trackColor={{ false: T.border, true: T.teal }}
+            trackColor={{ false: T.border, true: T.success }}
             thumbColor="#fff"
             ios_backgroundColor={T.border}
           />
@@ -316,7 +316,7 @@ export default function DriverDashboard() {
             {/* Header with countdown */}
             <View style={styles.modalHeader}>
               <View style={styles.countdownRing}>
-                <View style={[styles.countdownFill, { borderColor: countdownPct > 0.5 ? T.teal : countdownPct > 0.25 ? T.warning : T.danger }]} />
+                <View style={[styles.countdownFill, { borderColor: countdownPct > 0.5 ? T.success : countdownPct > 0.25 ? T.warning : T.danger }]} />
                 <View style={styles.countdownInner}>
                   <Text style={styles.countdownText}>{countdown}</Text>
                   <Text style={styles.countdownSec}>s</Text>
@@ -334,13 +334,13 @@ export default function DriverDashboard() {
 
             {/* Progress bar */}
             <View style={styles.progressTrack}>
-              <View style={[styles.progressFill, { width: `${countdownPct * 100}%` as any, backgroundColor: countdownPct > 0.5 ? T.teal : countdownPct > 0.25 ? T.warning : T.danger }]} />
+              <View style={[styles.progressFill, { width: `${countdownPct * 100}%` as any, backgroundColor: countdownPct > 0.5 ? T.success : countdownPct > 0.25 ? T.warning : T.danger }]} />
             </View>
 
             {/* Trip info rows */}
             <View style={styles.tripCard}>
               <View style={styles.tripRow}>
-                <View style={[styles.tripDot, { backgroundColor: T.teal }]} />
+                <View style={[styles.tripDot, { backgroundColor: T.success }]} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.tripRowLabel}>Passager</Text>
                   <Text style={styles.tripRowVal}>{request?.passenger.name}</Text>
@@ -397,10 +397,10 @@ const styles = StyleSheet.create({
   surgeText: { flex: 1, color: '#92400E', fontSize: 13, fontWeight: '600' },
 
   onlineCard: { backgroundColor: T.elevated, borderRadius: T.r20, padding: 18, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderWidth: 1.5, borderColor: T.border },
-  onlineCardActive: { borderColor: T.teal },
+  onlineCardActive: { borderColor: T.success },
   onlineLeft: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   onlineIndicator: { width: 10, height: 10, borderRadius: 5, backgroundColor: T.muted },
-  onlineIndicatorActive:{ backgroundColor: T.teal, shadowColor: T.teal, shadowOpacity: 0.8, shadowRadius: 6, elevation: 6 },
+  onlineIndicatorActive:{ backgroundColor: T.success, shadowColor: T.success, shadowOpacity: 0.8, shadowRadius: 6, elevation: 6 },
   onlineStatus: { color: T.text, fontWeight: T.bold, fontSize: 16 },
   onlineSub: { color: T.sub, fontSize: 12, marginTop: 1 },
 
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
 
   modalHeader: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 14 },
   countdownRing: { width: 60, height: 60, borderRadius: 30, alignItems: 'center', justifyContent: 'center', position: 'relative' },
-  countdownFill: { position: 'absolute', width: 60, height: 60, borderRadius: 30, borderWidth: 3, borderColor: T.teal },
+  countdownFill: { position: 'absolute', width: 60, height: 60, borderRadius: 30, borderWidth: 3, borderColor: T.success },
   countdownInner: { flexDirection: 'row', alignItems: 'baseline', gap: 1 },
   countdownText: { color: T.text, fontWeight: T.xbold, fontSize: 20 },
   countdownSec: { color: T.muted, fontSize: 11 },
@@ -445,7 +445,7 @@ const styles = StyleSheet.create({
   fareChipCur: { color: T.teal, fontSize: 10 },
 
   progressTrack: { height: 4, backgroundColor: T.border, borderRadius: 2, marginBottom: 18 },
-  progressFill: { height: 4, backgroundColor: T.teal, borderRadius: 2 },
+  progressFill: { height: 4, backgroundColor: T.success, borderRadius: 2 },
 
   tripCard: { backgroundColor: T.card, borderRadius: T.r16, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: T.border },
   tripRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
@@ -460,6 +460,6 @@ const styles = StyleSheet.create({
   modalActions: { flexDirection: 'row', gap: 12 },
   rejectBtn: { flex: 1, borderWidth: 1.5, borderColor: T.danger, borderRadius: T.rFull, paddingVertical: 15, alignItems: 'center' },
   rejectText: { color: T.danger, fontWeight: T.bold, fontSize: 15 },
-  acceptBtn: { flex: 1, backgroundColor: T.teal, borderRadius: T.rFull, paddingVertical: 15, alignItems: 'center' },
+  acceptBtn: { flex: 1, backgroundColor: T.success, borderRadius: T.rFull, paddingVertical: 15, alignItems: 'center' },
   acceptText: { color: T.bg, fontWeight: T.xbold, fontSize: 15 },
 });

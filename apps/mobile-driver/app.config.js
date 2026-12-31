@@ -11,10 +11,9 @@ const IS_LOCAL = process.env.APP_ENV === 'local';
 // https://expo.dev/accounts/livbiko/projects/woyo-driver
 const EAS_PROJECT_ID = process.env.WOYO_DRIVER_EAS_PROJECT_ID || 'cda8aa89-057a-48f2-843d-4e0d9a0f4e12';
 
-// Woyo brand — deep indigo ground, warm marigold-gold mark (matches
+// Woyo brand — white W on red, like the passenger app (matches
 // 225woyo.com). Icon/splash/adaptive-icon assets: assets/woyo-*.png.
-const WOYO_INDIGO = '#1B1440';
-const WOYO_GOLD = '#F4A825';
+const WOYO_RED = '#E11D2E';
 
 const appName = 'Woyo Chauffeur';
 const packageName = 'com.woyo.driver.app';
@@ -109,7 +108,7 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission({
     splash: {
       image: './assets/woyo-splash-icon.png',
       resizeMode: 'contain',
-      backgroundColor: WOYO_INDIGO,
+      backgroundColor: WOYO_RED,
     },
     ios: {
       // The pages are white: black clock and light keyboard. Builds with the iOS 27 SDK
@@ -132,7 +131,7 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission({
       googleServicesFile: './google-services.json',
       adaptiveIcon: {
         foregroundImage: './assets/woyo-adaptive-icon.png',
-        backgroundColor: WOYO_INDIGO,
+        backgroundColor: WOYO_RED,
       },
       permissions: [
         'ACCESS_FINE_LOCATION',
@@ -172,7 +171,7 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission({
         'expo-notifications',
         {
           icon: './assets/woyo-icon.png',
-          color: WOYO_GOLD,
+          color: WOYO_RED,
           androidMode: 'default',
           androidCollapsedTitle: appName,
         },

@@ -56,7 +56,7 @@ export async function startBackgroundLocation(driverId: string): Promise<void> {
       foregroundService: {
         notificationTitle: 'Woyo Chauffeur',
         notificationBody: 'Suivi de position actif',
-        notificationColor: '#F4A825',
+        notificationColor: '#E11D2E',
       },
     });
   } catch {}
