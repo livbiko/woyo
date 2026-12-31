@@ -147,6 +147,11 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           LANG: en_US.UTF-8
         run: |
+          # Lets Expo renew the driver app's provisioning profile when its certificate changes.
+          if [ "${{ matrix.variant }}" = driver ]; then
+            export EXPO_ASC_API_KEY_PATH="$ASC_KEY_PATH" EXPO_ASC_KEY_ID="$ASC_KEY_ID" EXPO_ASC_ISSUER_ID="$ASC_ISSUER_ID"
+            export EXPO_APPLE_TEAM_ID="$TEAM_ID" EXPO_APPLE_TEAM_TYPE=INDIVIDUAL
+          fi
           eas build \
             --platform ios \
             --profile ${{ matrix.profile }} \
