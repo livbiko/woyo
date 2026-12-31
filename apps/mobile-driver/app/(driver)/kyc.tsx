@@ -31,6 +31,12 @@ const DOC_TYPES: { key: string; label: string; desc: string; required: boolean }
   { key: 'selfie',                 label: 'Selfie de vérification',       desc: 'Photo de vous tenant votre CNI',                          required: false },
 ];
 
+// The server keeps a file it has just received as "pending", the same as one never
+// sent. Only sending stores the licence date, so a date with every required
+// document means the file is waiting for the team.
+const isWaitingForReview = (status: string, docs: KycDoc[], expiry?: string | null) =>
+  status === 'pending' && !!expiry && DOC_TYPES.filter((d) => d.required).every((d) => docs.some((x) => x.type === d.key));
+
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: string }> = {
   pending:  { label: 'En attente de soumission', color: T.warning, bg: `${T.warning}18`, icon: '⏳' },
   verified: { label: 'En cours de vérification', color: '#60A5FA', bg: '#60A5FA18',      icon: '🔍' },
@@ -57,8 +63,9 @@ export default function KycScreen() {
         SecureStore.getItemAsync('token'),
       ]);
       setAuthToken(token ?? undefined);
-      setKycStatus(kycRes.data.kycStatus);
-      setDocuments(kycRes.data.documents ?? []);
+      const docs: KycDoc[] = kycRes.data.documents ?? [];
+      setKycStatus(isWaitingForReview(kycRes.data.kycStatus, docs, kycRes.data.driversLicenseExpiry) ? 'verified' : kycRes.data.kycStatus);
+      setDocuments(docs);
       if (kycRes.data.driversLicenseExpiry) {
         const d = new Date(kycRes.data.driversLicenseExpiry);
         setLicenseExpiry(`${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`);
