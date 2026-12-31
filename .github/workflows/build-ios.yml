@@ -57,7 +57,7 @@ jobs:
           cache-dependency-path: ${{ matrix.working-directory }}/package-lock.json
 
       - name: Install EAS CLI
-        if: steps.skip.outputs.result != 'true' && matrix.variant == 'passenger'
+        if: steps.skip.outputs.result != 'true'
         run: npm install -g eas-cli
 
       - name: Install dependencies
@@ -74,6 +74,7 @@ jobs:
         env:
           APP_TOKEN: ${{ matrix.variant == 'driver' && secrets.WOYO_DRIVER_APP_TOKEN || secrets.WOYO_APP_TOKEN }}
           PROFILE: ${{ matrix.profile }}
+          VARIANT: ${{ matrix.variant }}
           # Lets App Review sign in to the demo account without an emailed code.
           REVIEW_KEY: ${{ matrix.variant == 'driver' && secrets.WOYO_DRIVER_REVIEW_DEVICE_TOKEN || secrets.WOYO_REVIEW_DEVICE_TOKEN }}
           NEEDS_REVIEW_KEY: ${{ github.event.inputs.submit == 'true' }}
@@ -88,6 +89,12 @@ jobs:
           const reviewKey = (process.env.REVIEW_KEY || '').trim();
           if (!reviewKey && process.env.NEEDS_REVIEW_KEY === 'true') throw new Error('The review key secret is missing: App Review could not sign in');
           if (reviewKey) env.EXPO_PUBLIC_REVIEW_DEVICE_TOKEN = reviewKey;
+          // Expo's own counter is behind the driver builds Apple already has, so number them by run.
+          if (process.env.VARIANT === 'driver') {
+            eas.cli.appVersionSource = 'local';
+            delete eas.build[process.env.PROFILE].autoIncrement;
+            env.IOS_BUILD_NUMBER = process.env.GITHUB_RUN_NUMBER;
+          }
           fs.writeFileSync('eas.json', JSON.stringify(eas, null, 2) + '\n');
           fetch(`${env.EXPO_PUBLIC_API_URL}/api/app/version`, { headers: { 'x-app-token': token } })
             .then((r) => {
@@ -116,7 +123,7 @@ jobs:
           });
           JS
 
-      # The driver app is built and signed with Xcode alone, without an Expo account.
+      # Expo signs both apps: this key's role (App Manager) may upload, not cloud-sign.
       - name: Check the App Store Connect key (driver)
         if: steps.skip.outputs.result != 'true' && matrix.variant == 'driver'
         env:
@@ -133,23 +140,8 @@ jobs:
           set -a; . "$RUNNER_TEMP/asc.env"; set +a
           node scripts/check-asc-key.js
 
-      - name: Build, sign and upload with Xcode (driver)
-        if: steps.skip.outputs.result != 'true' && matrix.variant == 'driver'
-        working-directory: ${{ matrix.working-directory }}
-        env:
-          PROFILE: ${{ matrix.profile }}
-          BUNDLE_ID: com.woyo.driver.app
-          BUILD_NUMBER: ${{ github.run_number }}
-          SUBMIT: ${{ github.event.inputs.submit }}
-          LANG: en_US.UTF-8
-        run: ../../scripts/build-ios.sh
-
-      - name: Clean up the App Store Connect key (driver)
-        if: always() && steps.skip.outputs.result != 'true' && matrix.variant == 'driver'
-        run: rm -f "$RUNNER_TEMP/asc-api-key.p8"
-
       - name: Build ${{ matrix.variant }} iOS app (local build, bypasses EAS cloud quota)
-        if: steps.skip.outputs.result != 'true' && matrix.variant == 'passenger'
+        if: steps.skip.outputs.result != 'true'
         working-directory: ${{ matrix.working-directory }}
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
@@ -163,13 +155,18 @@ jobs:
             --output ./build.ipa
 
       - name: Submit to TestFlight
-        if: steps.skip.outputs.result != 'true' && github.event.inputs.submit == 'true' && matrix.variant == 'passenger'
+        if: steps.skip.outputs.result != 'true' && github.event.inputs.submit == 'true'
         working-directory: ${{ matrix.working-directory }}
         env:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
+          if [ "${{ matrix.variant }}" = driver ]; then cp "$RUNNER_TEMP/asc-api-key.p8" ./asc-api-key.p8; fi
           eas submit \
             --platform ios \
             --profile ${{ matrix.profile }} \
             --path ./build.ipa \
             --non-interactive
+
+      - name: Clean up the App Store Connect key (driver)
+        if: always() && steps.skip.outputs.result != 'true' && matrix.variant == 'driver'
+        run: rm -f "$RUNNER_TEMP/asc-api-key.p8" apps/mobile-driver/asc-api-key.p8

@@ -112,7 +112,7 @@ module.exports = withNetworkSecurity(withRemoveAdIdPermission({
     ios: {
       supportsTablet: false,
       bundleIdentifier: packageName,
-      buildNumber: '1',
+      buildNumber: process.env.IOS_BUILD_NUMBER || '1',
       infoPlist: {
         NSLocationWhenInUseUsageDescription: `${appName} utilise votre position pour les courses.`,
         NSLocationAlwaysAndWhenInUseUsageDescription: `${appName} utilise votre position pour le suivi de course en arrière-plan.`,
