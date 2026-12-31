@@ -1,7 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
-  Alert, SafeAreaView, ScrollView, StyleSheet, Text, TextInput,
+  Alert, Linking, SafeAreaView, ScrollView, StyleSheet, Text, TextInput,
   TouchableOpacity, View,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,6 +14,10 @@ import { safeError } from '../../src/utils/errorMessage';
 import { T } from '../../src/theme';
 
 const CODE_LENGTH = 6;
+
+// Drivers are added by the team after an online application, never by signing in.
+const DRIVER_SIGNUP_URL = 'https://225woyo.com/drive/register';
+const NOT_A_DRIVER = 'Email non inscrit comme chauffeur'; // start of the server's message
 
 export default function OTPScreen() {
   const { phone, role, email, channel } = useLocalSearchParams<{
@@ -48,7 +52,19 @@ export default function OTPScreen() {
       await signIn(data.token, data.role, data.user, data.refreshToken);
       router.replace('/(driver)/');
     } catch (err: any) {
-      Alert.alert('Erreur', safeError(err));
+      const message = safeError(err);
+      if (role === 'driver' && message.startsWith(NOT_A_DRIVER)) {
+        Alert.alert(
+          'Pas encore inscrit ?',
+          "Cet email n'est pas inscrit comme chauffeur. Remplissez le formulaire en ligne : notre équipe vérifie votre dossier, puis active votre compte.",
+          [
+            { text: 'Fermer', style: 'cancel' },
+            { text: "S'inscrire", onPress: () => { Linking.openURL(DRIVER_SIGNUP_URL).catch(() => Alert.alert('Inscription', DRIVER_SIGNUP_URL)); } },
+          ]
+        );
+      } else {
+        Alert.alert('Erreur', message);
+      }
       setCode('');
       input.current?.focus();
     } finally {
