@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'expo-router';
-import { ActivityIndicator, Alert, BackHandler, FlatList, Linking, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, BackHandler, FlatList, Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
 import Button from '../../src/components/Button';
 import Input from '../../src/components/Input';
@@ -8,7 +9,7 @@ import { useAuth } from '../../src/context/AuthContext';
 import client from '../../src/api/client';
 import { T } from '../../src/theme';
 
-const PRIVACY_URL = 'https://tekeche.com/privacy';
+const PRIVACY_URL = 'https://225woyo.com/privacy';
 const DELETE_ACCOUNT_URL = 'https://225woyo.com/delete-account';
 
 interface Contact { _id: string; name: string; phone: string; relationship?: string; }

@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator, Alert, FlatList, Keyboard, Modal, SafeAreaView,
+  ActivityIndicator, Alert, FlatList, Keyboard, Modal,
   ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import client from '../../src/api/client';
 import { useSocket } from '../../src/hooks/useSocket';
+import { PAYMENT_METHODS, usePaymentMethods, type PaymentMethod } from '../../src/hooks/usePaymentMethods';
 import { T } from '../../src/theme';
 
 const GOOGLE_MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY ?? '';
@@ -109,7 +111,11 @@ export default function ScheduledScreen() {
 
   // Booking options
   const [vehicleType, setVehicleType]      = useState('standard');
-  const [payment, setPayment]              = useState<'cash' | 'wallet'>('wallet');
+  const { canUse: isReady } = usePaymentMethods();
+  // Paying a scheduled ride through an operator has not been tried yet.
+  const canUse = (m: PaymentMethod) => (m === 'cash' || m === 'wallet') && isReady(m);
+  const [chosenPayment, setPayment]        = useState<PaymentMethod>('cash');
+  const payment = canUse(chosenPayment) ? chosenPayment : 'cash';
   const [booking, setBooking]              = useState(false);
 
   // Date/time picker
@@ -141,7 +147,7 @@ export default function ScheduledScreen() {
     setDestInput(''); setDestAddress(''); setDestCoords(null);
     setSuggestions([]); setVehicleType('standard');
     setSelectedDate(null); setSelectedHour(null); setSelectedMinute(0);
-    setPayment('wallet'); setBooking(false);
+    setPayment('cash'); setBooking(false);
     setShowModal(true);
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
@@ -163,7 +169,7 @@ export default function ScheduledScreen() {
     setSelectedHour(d.getHours());
     setSelectedMinute(d.getMinutes() >= 30 ? 30 : 0);
     setVehicleType(trip.vehicleType);
-    setPayment((trip.paymentMethod as 'cash' | 'wallet') ?? 'wallet');
+    setPayment((trip.paymentMethod as PaymentMethod) ?? 'cash');
     setShowModal(true);
   };
 
@@ -443,10 +449,13 @@ export default function ScheduledScreen() {
             <View style={styles.fieldGroup}>
               <Text style={styles.fieldLabel}>Paiement</Text>
               <View style={styles.paymentRow}>
-                {(['wallet', 'cash'] as const).map(m => (
-                  <TouchableOpacity key={m} style={[styles.payChip, payment === m && styles.payChipActive]} onPress={() => setPayment(m)}>
-                    <Ionicons name={m === 'cash' ? 'cash-outline' : 'wallet-outline'} size={16} color={payment === m ? T.teal : T.muted} />
-                    <Text style={[styles.payChipText, payment === m && { color: T.teal }]}>{m === 'cash' ? 'Espèces' : 'Portefeuille'}</Text>
+                {PAYMENT_METHODS.map(({ id: m, label, icon }) => (
+                  <TouchableOpacity key={m} disabled={!canUse(m)} style={[styles.payChip, payment === m && styles.payChipActive, !canUse(m) && styles.payNotReady]} onPress={() => setPayment(m)}>
+                    {icon && <Ionicons name={icon} size={16} color={payment === m ? T.teal : T.muted} />}
+                    <View>
+                      <Text style={[styles.payChipText, payment === m && { color: T.teal }]}>{label}</Text>
+                      {!canUse(m) && <Text style={styles.payNotReadyText}>Bientôt disponible</Text>}
+                    </View>
                   </TouchableOpacity>
                 ))}
               </View>
@@ -537,8 +546,10 @@ const styles = StyleSheet.create({
   dateHint:      { color: T.teal, fontSize: 12, marginTop: 10, fontWeight: T.semi },
   dateHintMuted: { color: T.muted, fontSize: 11, marginTop: 8 },
 
-  paymentRow:    { flexDirection: 'row', gap: 10 },
-  payChip:       { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderRadius: T.r12, borderWidth: 1.5, borderColor: T.border, backgroundColor: T.surface },
+  paymentRow:    { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
+  payChip:       { width: '48%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 12, borderRadius: T.r12, borderWidth: 1.5, borderColor: T.border, backgroundColor: T.surface },
+  payNotReady:     { opacity: 0.65 },
+  payNotReadyText: { color: T.sub, fontSize: 10 },
   payChipActive: { borderColor: T.teal, backgroundColor: T.tealDim },
   payChipText:   { color: T.muted, fontSize: 13, fontWeight: T.semi },
 

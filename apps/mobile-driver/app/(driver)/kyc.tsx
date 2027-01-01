@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Image, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import * as ImagePicker from 'expo-image-picker';
 import * as SecureStore from 'expo-secure-store';
 import { useRouter } from 'expo-router';
@@ -31,6 +32,12 @@ const DOC_TYPES: { key: string; label: string; desc: string; required: boolean }
   { key: 'selfie',                 label: 'Selfie de vérification',       desc: 'Photo de vous tenant votre CNI',                          required: false },
 ];
 
+// The server keeps a file it has just received as "pending", the same as one never
+// sent. Only sending stores the licence date, so a date with every required
+// document means the file is waiting for the team.
+const isWaitingForReview = (status: string, docs: KycDoc[], expiry?: string | null) =>
+  status === 'pending' && !!expiry && DOC_TYPES.filter((d) => d.required).every((d) => docs.some((x) => x.type === d.key));
+
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string; icon: string }> = {
   pending:  { label: 'En attente de soumission', color: T.warning, bg: `${T.warning}18`, icon: '⏳' },
   verified: { label: 'En cours de vérification', color: '#60A5FA', bg: '#60A5FA18',      icon: '🔍' },
@@ -57,8 +64,9 @@ export default function KycScreen() {
         SecureStore.getItemAsync('token'),
       ]);
       setAuthToken(token ?? undefined);
-      setKycStatus(kycRes.data.kycStatus);
-      setDocuments(kycRes.data.documents ?? []);
+      const docs: KycDoc[] = kycRes.data.documents ?? [];
+      setKycStatus(isWaitingForReview(kycRes.data.kycStatus, docs, kycRes.data.driversLicenseExpiry) ? 'verified' : kycRes.data.kycStatus);
+      setDocuments(docs);
       if (kycRes.data.driversLicenseExpiry) {
         const d = new Date(kycRes.data.driversLicenseExpiry);
         setLicenseExpiry(`${d.getDate().toString().padStart(2,'0')}/${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getFullYear()}`);
@@ -273,7 +281,7 @@ const styles = StyleSheet.create({
   dateInput:         { backgroundColor: T.card, borderRadius: T.r12, borderWidth: 1.5, borderColor: T.border, paddingHorizontal: 14, paddingVertical: 12, color: T.text, fontSize: 16, marginTop: 10, letterSpacing: 2 },
 
   docCard:           { backgroundColor: T.surface, borderRadius: T.r16, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: T.border },
-  docCardUploaded:   { borderColor: T.tealBorder },
+  docCardUploaded:   { borderColor: `${T.success}4D` },
   docHeader:         { flexDirection: 'row', alignItems: 'flex-start', marginBottom: 12, gap: 10 },
   docLabel:          { color: T.text, fontSize: 15, fontWeight: T.semi },
   required:          { color: T.danger },

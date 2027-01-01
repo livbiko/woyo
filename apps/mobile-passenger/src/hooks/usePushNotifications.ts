@@ -1,5 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect } from 'react';
+import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
+import * as SecureStore from 'expo-secure-store';
 import { AppState, Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import client from '../api/client';
@@ -7,76 +9,75 @@ import { useAuth } from '../context/AuthContext';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
-    shouldShowAlert: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
     shouldPlaySound: true,
     shouldSetBadge: true,
   }),
 });
 
-const registerForPushNotifications = async (): Promise<string | null> => {
-  const { status: existing } = await Notifications.getPermissionsAsync();
-  let finalStatus = existing;
-
-  if (existing !== 'granted') {
-    const { status } = await Notifications.requestPermissionsAsync();
-    finalStatus = status;
-  }
-
-  if (finalStatus !== 'granted') return null;
-
-  if (Platform.OS === 'android') {
-    await Notifications.setNotificationChannelAsync('default', {
-      name: 'Default',
-      importance: Notifications.AndroidImportance.MAX,
-      vibrationPattern: [0, 250, 250, 250],
-      lightColor: '#F4A825',
+// Sends this phone's notification address to the server, if notifications are allowed.
+const registerPhone = async () => {
+  try {
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status !== 'granted') return;
+    const { data: pushToken } = await Notifications.getExpoPushTokenAsync({
+      projectId: Constants.expoConfig?.extra?.eas?.projectId,
     });
+    await client.put('/auth/push-token', { pushToken });
+  } catch (err: any) {
+    // A ride works without notifications: the app shows the same news when it is open.
+    console.warn('[notifications]', err?.message);
   }
+};
 
-  const token = await Notifications.getExpoPushTokenAsync({
-    projectId: '92171114-3675-41f3-946d-664b813b694d',
-  });
-
-  return token.data;
+// Asks to allow notifications. Called once a ride is booked, when the reason is clear.
+// Asked once only: someone who refused can change it in the settings. The app remembers
+// it, because Android says "denied" both before the question and after a refusal.
+const ASKED = 'notifications_asked';
+export const askForNotifications = async () => {
+  try {
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status === 'granted' || await SecureStore.getItemAsync(ASKED)) return;
+    await SecureStore.setItemAsync(ASKED, '1');
+    await Notifications.requestPermissionsAsync();
+    await registerPhone();
+  } catch (err: any) {
+    console.warn('[notifications]', err?.message);
+  }
 };
 
 export function usePushNotifications() {
   const { token: authToken } = useAuth();
   const router = useRouter();
-  const notificationListener = useRef<any>();
-  const responseListener = useRef<any>();
 
   useEffect(() => {
     if (!authToken) return;
 
-    const tryRegister = () => {
-      registerForPushNotifications().then((pushToken) => {
-        if (!pushToken) return;
-        client.put('/auth/push-token', { pushToken }).catch(() => {});
-      });
-    };
+    // Android shows no question and no notification before a channel exists.
+    if (Platform.OS === 'android') {
+      Notifications.setNotificationChannelAsync('default', {
+        name: 'Vos courses',
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#E11D2E',
+      }).catch(() => {});
+    }
+    registerPhone();
 
-    tryRegister();
-
-    // Re-check when app returns to foreground — covers the case where the user
-    // denied permission initially, then enabled it in device settings and reopened.
+    // Also when the app comes back: notifications may have been allowed in the settings.
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') tryRegister();
+      if (state === 'active') registerPhone();
     });
 
-    notificationListener.current = Notifications.addNotificationReceivedListener(() => {
-      // notification received while app is foregrounded — socket already handles UI
-    });
-
-    responseListener.current = Notifications.addNotificationResponseReceivedListener((response) => {
+    const opened = Notifications.addNotificationResponseReceivedListener((response) => {
       const data = response.notification.request.content.data as any;
       if (data?.screen === 'passenger_home') router.replace('/(passenger)/');
     });
 
     return () => {
       sub.remove();
-      notificationListener.current?.remove();
-      responseListener.current?.remove();
+      opened.remove();
     };
   }, [authToken]);
 }

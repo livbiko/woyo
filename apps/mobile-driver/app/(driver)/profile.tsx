@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Modal, SafeAreaView, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
@@ -20,7 +21,7 @@ interface DocRecord {
 
 const CONTACT_COLORS = [T.teal, T.success, '#7C3AED'];
 
-const PRIVACY_URL = 'https://tekeche.com/privacy';
+const PRIVACY_URL = 'https://225woyo.com/privacy';
 const DELETE_ACCOUNT_URL = 'https://225woyo.com/delete-account';
 
 const KYC_CONFIG: Record<string, { label: string; color: string; bg: string; icon: keyof typeof Ionicons.glyphMap }> = {
@@ -646,8 +647,8 @@ const styles = StyleSheet.create({
   // Woyo section
   woyoTitleRow:        { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 4 },
   woyoIcon:            { fontSize: 18 },
-  woyoActiveBadge:     { backgroundColor: `${T.teal}18`, borderRadius: T.rFull, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1, borderColor: `${T.teal}40` },
-  woyoActiveBadgeText: { color: T.teal, fontSize: 11, fontWeight: T.bold },
+  woyoActiveBadge:     { backgroundColor: `${T.success}18`, borderRadius: T.rFull, paddingHorizontal: 8, paddingVertical: 2, borderWidth: 1, borderColor: `${T.success}40` },
+  woyoActiveBadgeText: { color: T.success, fontSize: 11, fontWeight: T.bold },
   woyoInfoGrid:        { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 14 },
   woyoInfoCard:        { flex: 1, minWidth: '45%', backgroundColor: T.elevated, borderRadius: T.r12, padding: 12, borderWidth: 1, borderColor: T.border, alignItems: 'center' },
   woyoInfoIcon:        { fontSize: 20, marginBottom: 4 },

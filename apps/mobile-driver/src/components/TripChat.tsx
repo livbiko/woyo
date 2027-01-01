@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, SafeAreaView,
+  ActivityIndicator, FlatList, KeyboardAvoidingView, Platform,
   StyleSheet, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
+import { SafeAreaView } from './SafeArea';
 import { useSocket } from '../hooks/useSocket';
 import client from '../api/client';
 import { T } from '../theme';

@@ -7,7 +7,8 @@ const        APP_TOKEN = process.env.EXPO_PUBLIC_APP_TOKEN ?? '';
 const client = axios.create({
   baseURL: `${API_URL}/api`,
   timeout: 15000,
-  headers: APP_TOKEN ? { 'x-app-token': APP_TOKEN } : {},
+  // Tekeche and Woyo share the server: the name lets it send a passenger back here after paying.
+  headers: { 'x-app-name': 'woyo', ...(APP_TOKEN && { 'x-app-token': APP_TOKEN }) },
 });
 
 client.interceptors.request.use(async (config) => {
@@ -80,7 +81,7 @@ client.interceptors.response.use(
     const isNetworkError = !err.response && (err.message === 'Network Error' || err.code === 'ECONNABORTED' || err.code === 'ERR_NETWORK');
     const isTimeout = err.code === 'ECONNABORTED' || (err.message ?? '').startsWith('timeout');
     const message = apiMessage ?? (isTimeout ? 'Erreur réseau.' : isNetworkError ? 'Erreur réseau.' : err.message ?? 'Erreur réseau.');
-    return Promise.reject(new Error(message));
+    return Promise.reject(Object.assign(new Error(message), { code: err.response?.data?.code }));
   }
 );
 

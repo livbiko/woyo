@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Modal, SafeAreaView, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Modal, ScrollView, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import client from '../../src/api/client';
@@ -28,14 +29,14 @@ const STATUS_LABELS: Record<string, string> = {
 const NEXT_STATUS: Record<string, { status: string; label: string; color: string }> = {
   accepted:        { status: 'driver_arriving', label: 'Je suis en route',    color: '#60A5FA' },
   driver_arriving: { status: 'in_progress',     label: 'Passager à bord',     color: T.success },
-  in_progress:     { status: 'completed',        label: 'Terminer la course',  color: T.teal },
+  in_progress:     { status: 'completed',        label: 'Terminer la course',  color: T.success },
 };
 
 const STATUS_COLORS: Record<string, string> = {
   accepted:        '#60A5FA',
   driver_arriving: T.warning,
   in_progress:     T.success,
-  completed:       T.teal,
+  completed:       T.success,
 };
 
 const CANCEL_REASONS = [
