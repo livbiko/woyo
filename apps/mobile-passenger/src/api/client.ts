@@ -30,6 +30,25 @@ const processQueue = (error: any, token: string | null) => {
 let _onSessionExpired: (() => void) | null = null;
 export const setSessionExpiredHandler = (fn: () => void) => { _onSessionExpired = fn; };
 
+// Renews the access token for callers outside this client, such as the live connection.
+// Simultaneous calls share one request. Signs out only if the server rejects the session.
+let renewal: Promise<void> | null = null;
+export const renewSession = (): Promise<void> => {
+  renewal ??= (async () => {
+    const refreshToken = await SecureStore.getItemAsync('refreshToken');
+    if (!refreshToken) return;
+    try {
+      const { data } = await axios.post(`${API_URL}/api/auth/refresh`, { refreshToken }, { timeout: 15000 });
+      // Signed out, or in to another account, while waiting: leave the stored session alone.
+      if ((await SecureStore.getItemAsync('refreshToken')) !== refreshToken) return;
+      await SecureStore.setItemAsync('token', data.token);
+    } catch (err: any) {
+      if (err?.response?.status === 401) _onSessionExpired?.();
+    }
+  })().finally(() => { renewal = null; });
+  return renewal;
+};
+
 client.interceptors.response.use(
   (res) => res,
   async (err) => {
