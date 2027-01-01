@@ -18,7 +18,7 @@ const isValidCIPhone = (local: string) => { const d = local.replace(/\D/g, ''); 
 
 export default function PhoneScreen() {
   const router = useRouter();
-  const { signIn } = useAuth();
+  const { signIn, resumeDriver } = useAuth();
   const [localPhone, setLocalPhone] = useState('');
   const [email, setEmail]           = useState('');
   const [loading, setLoading]       = useState(false);
@@ -42,10 +42,14 @@ export default function PhoneScreen() {
       }
       return;
     }
-    if (Date.now() - lastOtpSentAt < 30000) return Alert.alert('Patientez', 'Attendez 30 secondes avant de renvoyer un code.');
 
     setLoading(true);
     try {
+      if (await resumeDriver(trimmedEmail)) {
+        router.replace('/(driver)/');
+        return;
+      }
+      if (Date.now() - lastOtpSentAt < 30000) return Alert.alert('Patientez', 'Attendez 30 secondes avant de renvoyer un code.');
       const { data } = await client.post('/auth/send-otp', { phone, role: ROLE, email: trimmedEmail });
       setLastOtpSentAt(Date.now());
       router.push({

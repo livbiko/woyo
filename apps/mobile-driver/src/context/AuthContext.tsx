@@ -20,6 +20,7 @@ interface AuthState {
   user: AuthUser | null;
   loading: boolean;
   signIn: (token: string, role: Role, user: AuthUser, refreshToken?: string) => Promise<void>;
+  resumeDriver: (email: string) => Promise<boolean>;
   signOut: () => Promise<void>;
   refreshUser: (user: AuthUser) => void;
   deviceToken: string | null;
@@ -39,6 +40,13 @@ async function getOrCreateDeviceToken(): Promise<string> {
   }
   return dt;
 }
+
+// The email this phone last signed in with. Kept after signing out, so a driver who comes
+// back with the same email does not need a second code.
+const rememberEmail = (r: Role, u: AuthUser | null) => {
+  const email = typeof u?.email === 'string' ? u.email.trim().toLowerCase() : '';
+  if (r === 'driver' && email) SecureStore.setItemAsync('lastEmail', email).catch(() => {});
+};
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [token, setToken] = useState<string | null>(null);
@@ -63,7 +71,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // Existing session — restore from SecureStore instantly (no network needed)
           setToken(t);
           setRole((r || 'passenger') as Role);
-          if (u) setUser(JSON.parse(u));
+          if (u) { const saved = JSON.parse(u); setUser(saved); rememberEmail(r as Role, saved); }
         } else {
           // No session — preload cached user for instant display, then try device login
           if (u) setUser(JSON.parse(u));
@@ -79,6 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             setToken(data.token);
             setRole(data.role || 'passenger');
             setUser(data.user);
+            rememberEmail(data.role, data.user);
             Sentry.setUser({ id: data.user._id });
           } catch {
             // Device not registered — will show register screen
@@ -100,6 +109,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setToken(t);
     setRole(r);
     setUser(u);
+    rememberEmail(r, u);
     Sentry.setUser({ id: u._id });
 
     // Register device so future logins skip OTP
@@ -109,6 +119,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { default: client } = await import('../api/client');
       await client.post('/auth/register-device', { deviceToken: dt });
     } catch {}
+  };
+
+  // Signs a driver back in without a code, if this phone already entered one for that email.
+  // False means a code is needed.
+  const resumeDriver = async (email: string): Promise<boolean> => {
+    try {
+      const [last, dt] = await Promise.all([SecureStore.getItemAsync('lastEmail'), SecureStore.getItemAsync('deviceToken')]);
+      if (!dt || last !== email) return false;
+      const { default: client } = await import('../api/client');
+      const { data } = await client.post('/auth/device-login', { deviceToken: dt });
+      if (data.role !== 'driver' || data.user?.email?.trim().toLowerCase() !== email) return false;
+      await signIn(data.token, data.role, data.user, data.refreshToken);
+      return true;
+    } catch {
+      return false;
+    }
   };
 
   const signOut = useCallback(async () => {
@@ -136,7 +162,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ token, role, user, loading, signIn, signOut, refreshUser, deviceToken }}>
+    <AuthContext.Provider value={{ token, role, user, loading, signIn, resumeDriver, signOut, refreshUser, deviceToken }}>
       {children}
     </AuthContext.Provider>
   );
