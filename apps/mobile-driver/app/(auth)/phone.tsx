@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import AboveKeyboard from '../../src/components/AboveKeyboard';
 import Button from '../../src/components/Button';
 import client from '../../src/api/client';

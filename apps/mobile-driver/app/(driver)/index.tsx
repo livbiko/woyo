@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Modal, Platform, SafeAreaView, StyleSheet, Switch, Text, TouchableOpacity, Vibration, View } from 'react-native';
+import { Alert, Modal, Platform, StyleSheet, Switch, Text, TouchableOpacity, Vibration, View } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
 import MapView, { Marker } from 'react-native-maps';
 import * as Location from 'expo-location';

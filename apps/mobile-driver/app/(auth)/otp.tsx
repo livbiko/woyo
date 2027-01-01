@@ -1,9 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import {
-  Alert, Linking, SafeAreaView, ScrollView, StyleSheet, Text, TextInput,
+  Alert, Linking, ScrollView, StyleSheet, Text, TextInput,
   TouchableOpacity, View,
 } from 'react-native';
+import { SafeAreaView } from '../../src/components/SafeArea';
 import { Ionicons } from '@expo/vector-icons';
 import * as SecureStore from 'expo-secure-store';
 import AboveKeyboard, { useKeyboardOpen } from '../../src/components/AboveKeyboard';
