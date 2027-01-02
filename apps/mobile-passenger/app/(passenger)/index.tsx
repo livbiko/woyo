@@ -269,6 +269,9 @@ export default function HomeScreen() {
 
   useEffect(() => {
     if (!socket) return;
+    // Events sent while the phone was offline are lost: read the ride again once reconnected.
+    const onConnect = () => { loadActiveTrip(); };
+    socket.on('connect', onConnect);
     socket.on('driver_found', (data: any) => {
       setSearching(false); loadActiveTrip();
       Alert.alert('Chauffeur trouvé !', `${data.driver.name} arrive. Plaque: ${data.driver.vehiclePlate}`);
@@ -308,7 +311,7 @@ export default function HomeScreen() {
       setSearching(false);
       Alert.alert('Course annulée', reason ?? 'Votre chauffeur a annulé la course. Vous pouvez en commander un autre.');
     });
-    return () => { socket.off('driver_found'); socket.off('no_driver_found'); socket.off('trip_status_update'); socket.off('trip_completed'); socket.off('trip_cancelled'); socket.off('payment_required'); socket.off('payment_confirmed'); };
+    return () => { socket.off('connect', onConnect); socket.off('driver_found'); socket.off('no_driver_found'); socket.off('trip_status_update'); socket.off('trip_completed'); socket.off('trip_cancelled'); socket.off('payment_required'); socket.off('payment_confirmed'); };
   }, [socket]);
 
   useEffect(() => {
