@@ -16,14 +16,18 @@ Notifications.setNotificationHandler({
   }),
 });
 
+// This phone's own address at Google or Apple, in the form the server expects.
+const phoneAddress = async (): Promise<string> => {
+  const { data } = await Notifications.getDevicePushTokenAsync();
+  return Platform.OS === 'ios' ? `apns:${Constants.expoConfig?.ios?.bundleIdentifier}:${data}` : `fcm:${data}`;
+};
+
 // Sends this phone's notification address to the server, if notifications are allowed.
 const registerPhone = async () => {
   try {
     const { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') return;
-    const { data: pushToken } = await Notifications.getExpoPushTokenAsync({
-      projectId: Constants.expoConfig?.extra?.eas?.projectId,
-    });
+    const pushToken = await phoneAddress();
     await client.put('/auth/push-token', { pushToken });
   } catch (err: any) {
     // A ride works without notifications: the app shows the same news when it is open.
