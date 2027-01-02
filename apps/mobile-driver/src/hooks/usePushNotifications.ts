@@ -14,6 +14,12 @@ Notifications.setNotificationHandler({
   }),
 });
 
+// This phone's own address at Google or Apple, in the form the server expects.
+const phoneAddress = async (): Promise<string> => {
+  const { data } = await Notifications.getDevicePushTokenAsync();
+  return Platform.OS === 'ios' ? `apns:${Constants.expoConfig?.ios?.bundleIdentifier}:${data}` : `fcm:${data}`;
+};
+
 const registerForPushNotifications = async (): Promise<string | null> => {
   const { status: existing } = await Notifications.getPermissionsAsync();
   let finalStatus = existing;
@@ -34,11 +40,7 @@ const registerForPushNotifications = async (): Promise<string | null> => {
     });
   }
 
-  const token = await Notifications.getExpoPushTokenAsync({
-    projectId: Constants.expoConfig?.extra?.eas?.projectId,
-  });
-
-  return token.data;
+  return phoneAddress();
 };
 
 export function usePushNotifications() {
